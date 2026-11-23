@@ -15,6 +15,10 @@ Stages and outputs (artifacts/phase2/):
   lr_v2            lr_v2/           the strengthened logistic-regression baseline (predictions saved)
 
 Nothing is fitted or chosen on the test month; it is scored for the reported numbers.
+
+Resuming: a stage is skipped only when every file it writes exists and reads back
+(``finguard.stage_outputs.PHASE2B_OUTPUTS``); ``info.json`` alone is not enough. ``--force``
+always recomputes.
 """
 from __future__ import annotations
 
@@ -28,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from finguard import config, split
+from finguard import stage_outputs as SO
 from finguard.evaluation.metrics import bootstrap, paired_difference, ranking
 from finguard.features.novelty import FLAGS, novelty_flags
 from finguard.models import calibration, dataset, lgbm
@@ -51,9 +56,16 @@ def _write(d: Path, info: dict, arrays: dict | None = None) -> None:
 
 
 def _done(d: Path, force: bool) -> bool:
-    if (d / "info.json").exists() and not force:
+    """True when the stage can be skipped: not forced, and every output the stage writes exists and
+    reads back (``stage_outputs.PHASE2B_OUTPUTS``). ``info.json`` alone never counts."""
+    if force:
+        return False
+    issues = SO.problems(d, SO.PHASE2B_OUTPUTS[d.name])
+    if not issues:
         log(f"{d.name}: done already")
         return True
+    if (d / "info.json").exists():
+        log(f"{d.name}: incomplete ({'; '.join(issues)}); recomputing")
     return False
 
 

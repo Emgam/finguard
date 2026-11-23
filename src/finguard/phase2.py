@@ -9,6 +9,9 @@ Stages and outputs (artifacts/phase2/):
   features   data/processed/{scheme}_{codes}/      cached feature matrices
   lgbm       lgbm_{codes}/                         LightGBM, codes as numbers vs categories (seed 42)
   select     selection.json                        choice made on VALIDATION PR-AUC only
+  calibrate  model_bundle_check.{pkl,json}         isotonic calibration + risk bands of the selected
+                                                   model (validation month only), compared with the
+                                                   serving bundle model_bundle.pkl, which is never written
   lr         lr/                                   logistic-regression baseline
   retrain    retrain_seed{1..5}/                   same config, 5 other seeds (stability)
   gap        gap_{codes}/                          label-delay run: train days 0-90 only
@@ -16,11 +19,16 @@ Stages and outputs (artifacts/phase2/):
   shap       shap/                                 TreeSHAP family sums for alerted test rows
 
 The test month is only scored (predictions saved); nothing is fitted or chosen on it.
+
+Resuming: a stage is skipped only when every file it writes exists and reads back
+(``finguard.stage_outputs``). Git tracks the ``info.json`` files but not the models and
+predictions, so on a fresh clone every training stage runs. ``--force`` always recomputes.
 """
 from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import pickle
 import time
@@ -29,6 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from finguard import config
+from finguard import stage_outputs as SO
 from finguard.evaluation.metrics import ranking
 from finguard.explain import reasons
 from finguard.features.build import ENTITY_FEATURES
@@ -37,6 +46,10 @@ from finguard.models import calibration, dataset, lgbm, linear
 ART = Path(config.ROOT / "artifacts" / "phase2")
 SEEDS_RETRAIN = (1, 2, 3, 4, 5)
 SHAP_SAMPLE = 5000
+SERVING_BUNDLE = "model_bundle.pkl"            # written by notebook 06 and served by finguard.serving; never written here
+CHECK_BUNDLE = "model_bundle_check.pkl"        # the calibrate stage's bundle
+CHECK_REPORT = "model_bundle_check.json"       # its comparison with the serving bundle
+BUNDLE_NOTE = "proxy entity = card1 + addr1 + first-seen day; heuristic grouping, not a customer"
 T0 = time.time()
 
 
@@ -44,8 +57,15 @@ def log(*a) -> None:
     print(f"[{time.time() - T0:6.0f}s]", *a, flush=True)
 
 
-def _done(d: Path, force: bool) -> bool:
-    return (d / "info.json").exists() and not force
+def _done(d: Path, force: bool, outputs: dict | None = None, label: str | None = None) -> bool:
+    """True when the stage can be skipped: not forced, and every output in ``outputs`` exists and
+    reads back (default: a model fit that saves no model file). ``info.json`` alone never counts."""
+    if force:
+        return False
+    issues = SO.problems(d, outputs if outputs is not None else SO.fit_outputs(save_model=False))
+    if issues and (Path(d) / "info.json").exists():
+        log(f"{label or Path(d).name}: incomplete ({'; '.join(issues)}); recomputing")
+    return not issues
 
 
 def _write(d: Path, info: dict, preds: dict | None = None) -> None:
@@ -79,7 +99,7 @@ def _score_split(model: lgbm.TrainedModel, fs: dataset.FeatureSet) -> dict[str, 
 
 def _fit_and_save(name: str, fs: dataset.FeatureSet, force: bool, save_model: bool = False, **kw) -> None:
     d = ART / name
-    if _done(d, force):
+    if _done(d, force, SO.fit_outputs(save_model)):
         log(f"{name}: done already")
         return
     log(f"{name}: training")
@@ -111,7 +131,7 @@ def _track(name: str) -> None:
 # --------------------------------------------------------------------------- stages
 def stage_features(force: bool) -> None:
     for codes in ("numeric", "category"):
-        if force or not (dataset.cache_dir("main", codes) / "X.npy").exists():
+        if force or not SO.complete(dataset.cache_dir("main", codes), SO.FEATURE_OUTPUTS):
             log(f"features main/{codes}")
             fs = dataset.build("main", codes)
             _check_contract(fs, codes)
@@ -146,9 +166,115 @@ def stage_select(force: bool) -> None:
     log(f"select: codes_as={choice} {vals}")
 
 
+# --------------------------------------------------------------------------- calibrate
+def build_bundle(builder, y_valid: np.ndarray, preds: dict[str, np.ndarray], codes: str, columns: dict) -> dict:
+    """The serving bundle as notebook 06 builds it: isotonic calibration and High / Medium band
+    thresholds, both fitted on the validation month's raw scores. ``y_valid`` holds the labels of
+    the validation rows only; no test-month label is passed in."""
+    if len(y_valid) != len(preds["valid_raw"]):
+        raise ValueError("y_valid must hold exactly the validation rows")
+    iso = calibration.fit_isotonic(preds["valid_raw"], np.asarray(y_valid).astype(int))
+    bands = calibration.fit_bands(preds["valid_raw"])
+    return {"builder": builder, "model_file": f"artifacts/phase2/lgbm_{codes}/model.txt", "columns": columns,
+            "isotonic": iso, "bands": bands, "codes_as": codes, "note": BUNDLE_NOTE}
+
+
+def _same_builder(a, b) -> tuple[bool, str]:
+    """Fitted state of two FeatureBuilders: windows, vocabularies, counts, NaN blocks, patterns, deciles, columns."""
+    diffs = []
+    for k in ("fit_days", "codes_as", "min_level_count", "max_levels", "min_pattern_count", "fit_rows_", "columns_",
+              "categorical_", "blocks_", "patterns_", "vocab_"):
+        if getattr(a, k, None) != getattr(b, k, None):
+            diffs.append(k)
+    ea, eb = getattr(a, "amt_edges_", None), getattr(b, "amt_edges_", None)
+    if ea is None or eb is None or not np.array_equal(ea, eb):
+        diffs.append("amt_edges_")
+    fa, fb = getattr(a, "freq_", {}) or {}, getattr(b, "freq_", {}) or {}
+    if set(fa) != set(fb) or any(not fa[k].equals(fb[k]) for k in fa):
+        diffs.append("freq_")
+    return not diffs, "identical fitted state" if not diffs else "differs in " + ", ".join(diffs)
+
+
+def compare_bundles(new: dict, old: dict | None, preds: dict[str, np.ndarray]) -> dict:
+    """Check the new bundle against the serving one. Calibrated probabilities and bands are compared
+    on the saved raw scores of both months; no label is read."""
+    if old is None:
+        return {"match": False, "checks": [], "note": f"no serving bundle ({SERVING_BUNDLE}) to compare with"}
+    checks = []
+
+    def check(what: str, ok: bool, detail: str) -> None:
+        checks.append({"check": what, "match": bool(ok), "detail": detail})
+
+    check("selected code encoding", new["codes_as"] == old.get("codes_as"), f"{new['codes_as']} vs {old.get('codes_as')}")
+    check("model file", new["model_file"] == old.get("model_file"), f"{new['model_file']} vs {old.get('model_file')}")
+    check("model input columns", new["columns"] == old.get("columns"), f"{len(new['columns'].get('columns', []))} inputs")
+    nb, ob = new["bands"], old["bands"]
+    same_bands = (nb.high, nb.medium, nb.high_share, nb.medium_share) == (ob.high, ob.medium, ob.high_share, ob.medium_share)
+    check("band thresholds (raw score)", same_bands,
+          f"High >= {nb.high!r} vs {ob.high!r}; Medium >= {nb.medium!r} vs {ob.medium!r}")
+    ni, oi = new["isotonic"], old["isotonic"]
+    same_iso = (np.array_equal(ni.X_thresholds_, oi.X_thresholds_) and np.array_equal(ni.y_thresholds_, oi.y_thresholds_)
+                and (ni.X_min_, ni.X_max_, ni.increasing_, ni.out_of_bounds, ni.y_min, ni.y_max)
+                == (oi.X_min_, oi.X_max_, oi.increasing_, oi.out_of_bounds, oi.y_min, oi.y_max))
+    check("isotonic calibration (thresholds and settings)", same_iso, f"{len(ni.X_thresholds_)} vs {len(oi.X_thresholds_)} thresholds")
+    for part, month in (("valid", "validation"), ("test", "test")):
+        raw = preds[f"{part}_raw"]
+        d = float(np.max(np.abs(ni.predict(raw) - oi.predict(raw)))) if len(raw) else 0.0
+        check(f"calibrated probability on the {month} month's raw scores", d == 0.0, f"max |difference| = {d:.3g} over {len(raw):,} rows")
+        same = np.array_equal(nb.assign(raw), ob.assign(raw))
+        check(f"band of every {month}-month transaction", same, f"{len(raw):,} rows")
+    ok, detail = _same_builder(new["builder"], old["builder"])
+    check("feature builder (fitted on the training window)", ok, detail)
+    return {"match": all(c["match"] for c in checks), "checks": checks}
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def stage_calibrate(force: bool) -> None:
+    """Calibration and bands as a pipeline stage. Writes model_bundle_check.pkl and the comparison
+    model_bundle_check.json; the serving bundle model_bundle.pkl is only read."""
+    if _done(ART, force, SO.CALIBRATE_OUTPUTS, label="calibrate"):
+        log("calibrate: done already")
+        return
+    codes = selected_codes()
+    preds = load_preds(f"lgbm_{codes}")
+    fs = dataset.load("main", codes)
+    m = fs.masks
+    if not (np.array_equal(preds["valid_idx"], np.flatnonzero(m["valid"])) and np.array_equal(preds["test_idx"], np.flatnonzero(m["test"]))):
+        raise AssertionError(f"saved lgbm_{codes} predictions do not line up with the validation and test months")
+    columns = json.loads((ART / f"lgbm_{codes}" / "columns.json").read_text(encoding="utf-8"))
+    serving = ART / SERVING_BUNDLE
+    before = _sha256(serving) if serving.exists() else None
+    new = build_bundle(fs.builder, fs.y[preds["valid_idx"]], preds, codes, columns)   # validation labels only
+    with open(ART / CHECK_BUNDLE, "wb") as f:
+        pickle.dump(new, f, protocol=pickle.HIGHEST_PROTOCOL)
+    old = None
+    if serving.exists():
+        with open(serving, "rb") as f:
+            old = pickle.load(f)
+    report = compare_bundles(new, old, preds)
+    after = _sha256(serving) if serving.exists() else None
+    if before != after:
+        raise AssertionError(f"{SERVING_BUNDLE} changed while the calibrate stage ran")
+    report |= {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "model": f"lgbm_{codes}",
+               "labels_used": f"validation month only (days {config.SPLIT_DAYS['valid'][0]}-{config.SPLIT_DAYS['valid'][1]}, "
+                              f"{len(preds['valid_idx']):,} rows); test-month labels are not read",
+               "check_bundle": {"path": f"artifacts/phase2/{CHECK_BUNDLE}", "sha256": _sha256(ART / CHECK_BUNDLE)},
+               "serving_bundle": {"path": f"artifacts/phase2/{SERVING_BUNDLE}", "sha256": before, "unchanged": before == after}}
+    (ART / CHECK_REPORT).write_text(json.dumps(report, indent=1), encoding="utf-8")
+    if old is None:
+        log(f"calibrate: wrote {CHECK_BUNDLE}; no serving bundle to compare with")
+    else:
+        bad = [c["check"] for c in report["checks"] if not c["match"]]
+        log(f"calibrate: wrote {CHECK_BUNDLE}; " + ("matches the serving bundle on every check" if not bad
+                                                     else f"DIFFERS from the serving bundle: {', '.join(bad)}"))
+
+
 def stage_lr(force: bool) -> None:
     d = ART / "lr"
-    if _done(d, force):
+    if _done(d, force, SO.LR_OUTPUTS):
         log("lr: done already")
         return
     fs = dataset.load("main", "numeric")
@@ -189,7 +315,7 @@ def stage_retrain(force: bool) -> None:
 def stage_gap(force: bool) -> None:
     codes = selected_codes()
     name = f"gap_{codes}"
-    if _done(ART / name, force):
+    if _done(ART / name, force, SO.fit_outputs(save_model=False)):
         log(f"{name}: done already")
         return
     fs = dataset.ensure("label_delay_30d", codes)
@@ -205,7 +331,7 @@ def stage_ablation(force: bool) -> None:
 
 def stage_shap(force: bool) -> None:
     d = ART / "shap"
-    if (d / "families.pkl").exists() and not force:
+    if _done(d, force, SO.SHAP_OUTPUTS, label="shap"):
         log("shap: done already")
         return
     import lightgbm as lgb
@@ -243,8 +369,8 @@ def stage_shap(force: bool) -> None:
     log("shap: done")
 
 
-STAGES = {"features": stage_features, "lgbm": stage_lgbm, "select": stage_select, "lr": stage_lr,
-          "retrain": stage_retrain, "gap": stage_gap, "ablation": stage_ablation, "shap": stage_shap}
+STAGES = {"features": stage_features, "lgbm": stage_lgbm, "select": stage_select, "calibrate": stage_calibrate,
+          "lr": stage_lr, "retrain": stage_retrain, "gap": stage_gap, "ablation": stage_ablation, "shap": stage_shap}
 
 
 def main() -> None:

@@ -1,0 +1,26 @@
+{
+ "scripted": {
+  "fallback": {
+   "outcome_accuracy": 0.95,
+   "policy_compliance": 1.0,
+   "numbers_traceable_final": 1.0,
+   "claims_cited_final": 1.0,
+   "fallback_rate": 0.85,
+   "mean_tool_calls": 3.85,
+   "mean_llm_calls": 0.0,
+   "median_seconds": 0.16
+  },
+  "orchestrated": {
+   "outcome_accuracy": 0.95,
+   "policy_compliance": 1.0,
+   "numbers_traceable_final": 1.0,
+   "claims_cited_final": 1.0,
+   "claims_cited_first_draft": 1.0,
+   "fallback_rate": 0.0,
+   "mean_tool_calls": 3.85,
+   "mean_llm_calls": 2.25,
+   "median_seconds": 1.37
+  },
+  "cases_done": 20
+ }
+}

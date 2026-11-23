@@ -1,0 +1,270 @@
+{
+ "run_at": "2026-11-23 14:57:00",
+ "window": "test",
+ "policy": {
+  "drift_share": 0.5,
+  "drift_share_retrain": 0.75,
+  "score_psi_review": 0.1,
+  "score_psi_retrain": 0.25,
+  "alert_share_planned": 0.05,
+  "alert_share_tolerance": 0.5,
+  "pr_auc_drop_review": 0.15
+ },
+ "reference": {
+  "name": "validation month",
+  "days": [
+   121,
+   151
+  ],
+  "rows": 87551
+ },
+ "current": {
+  "name": "test month (held out, labelled)",
+  "days": [
+   152,
+   181
+  ],
+  "rows": 85430,
+  "labelled": true
+ },
+ "evidently": "0.7.23",
+ "columns": [
+  {
+   "column": "TransactionAmt",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.01414935125694376,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.000468,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "dist1",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.031208896303277663,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.001762,
+   "missing_ref": 0.535,
+   "missing_cur": 0.5541
+  },
+  {
+   "column": "C1",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.025500679451757335,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.002529,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "C13",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.023708372604918343,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.004117,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "C14",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.022469055322276308,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.003597,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "rel_hour",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.006628641248737535,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.000173,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "ProductCD",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.04643848412226942,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.017521,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "card4",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.0037677178607004105,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.043749,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0087
+  },
+  {
+   "column": "card6",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.022119974465759064,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.052011,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0087
+  },
+  {
+   "column": "P_emaildomain",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.022561834255102824,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.003325,
+   "missing_ref": 0.1622,
+   "missing_cur": 0.1796
+  },
+  {
+   "column": "R_emaildomain",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.10923148055849168,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 0.025813,
+   "missing_ref": 0.8246,
+   "missing_cur": 0.788
+  },
+  {
+   "column": "DeviceType",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.003731501148519398,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.009463,
+   "missing_ref": 0.8298,
+   "missing_cur": 0.7918
+  },
+  {
+   "column": "has_identity",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.03481168236829663,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.009707,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "M4",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.007921088140564556,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.000599,
+   "missing_ref": 0.4642,
+   "missing_cur": 0.4552
+  },
+  {
+   "column": "M6",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.001726918525521464,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.006954,
+   "missing_ref": 0.2128,
+   "missing_cur": 0.2478
+  }
+ ],
+ "dataset": {
+  "drifted_columns": 1,
+  "drifted_share": 0.06666666666666667,
+  "monitored_columns": 15,
+  "dataset_drift": false
+ },
+ "score": {
+  "evidently_psi": 0.0034186874467265604,
+  "psi": 0.009590426144734378,
+  "alert_share_reference": 0.05000513986133796,
+  "high_share_reference": 0.010005596737901338,
+  "alert_share_current": 0.05615123492918179,
+  "high_share_current": 0.009294158960552499,
+  "pr_auc_reference": 0.6591716386514546,
+  "pr_auc_current": 0.5804827091167077
+ },
+ "html": "reports/monitoring/drift_test.html",
+ "decision": "stable",
+ "reasons": [
+  "no threshold crossed"
+ ],
+ "trend": [
+  {
+   "window": "test",
+   "start_day": 152,
+   "end_day": 158,
+   "rows": 20967,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": 0.0013,
+   "alert_share": 0.0517,
+   "pr_auc": 0.6059,
+   "decision": "stable"
+  },
+  {
+   "window": "test",
+   "start_day": 159,
+   "end_day": 165,
+   "rows": 20802,
+   "drifted_columns": 1,
+   "drifted_share": 0.0667,
+   "score_psi": 0.0137,
+   "alert_share": 0.054,
+   "pr_auc": 0.5416,
+   "decision": "review"
+  },
+  {
+   "window": "test",
+   "start_day": 166,
+   "end_day": 172,
+   "rows": 20389,
+   "drifted_columns": 1,
+   "drifted_share": 0.0667,
+   "score_psi": 0.028,
+   "alert_share": 0.0557,
+   "pr_auc": 0.5549,
+   "decision": "review"
+  },
+  {
+   "window": "test",
+   "start_day": 173,
+   "end_day": 181,
+   "rows": 23272,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": 0.0109,
+   "alert_share": 0.0624,
+   "pr_auc": 0.6146,
+   "decision": "stable"
+  }
+ ],
+ "seconds": 25.1
+}

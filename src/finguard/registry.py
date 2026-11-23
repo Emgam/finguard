@@ -2,8 +2,9 @@
 
 File-based by default (``artifacts/registry.json``): each entry records the model file's
 SHA-256, the data manifest's SHA-256, a code fingerprint (Git commit when available, else a
-hash of ``src/``), parameters, metrics and the gate report. Promotion to an alias needs a
-passing gate AND a named person's approval; nothing is promoted automatically.
+hash of ``src/``), parameters, metrics, the gate report and (entries made from P0 on) the Python
+environment: version, model-affecting library versions and LightGBM threads. Promotion to an
+alias needs a passing gate AND a named person's approval; nothing is promoted automatically.
 
 When MLflow is installed (``pip install -e ".[mlops]"``), ``register`` also logs the calibrated
 scorer (LightGBM + isotonic calibration + frozen bands, ``finguard/mlops/scorer_model.py``) and
@@ -76,7 +77,7 @@ def register(name: str = "lgbm_numeric", gate_report: dict | None = None) -> dic
              "data_manifest_sha256": _sha(config.INTERIM_DIR / "manifest.json"), "code": code_fingerprint(),
              "params": {k: v for k, v in info.get("params", {}).items() if k != "metric"},
              "best_iteration": info.get("best_iteration"), "metrics": {"valid": info.get("valid"), "test": info.get("test")},
-             "gate": gate_report}
+             "gate": gate_report, "environment": _environment()}
     reg["models"].append(entry)
     reg["history"].append({"event": "register", "model_id": entry["model_id"], "at": entry["registered"]})
     entry["mlflow"] = _mlflow_register(entry, model_file)
@@ -105,6 +106,16 @@ def promote(model_id: str, alias: str, approved_by: str) -> dict:
         _mlflow_alias(alias, entry["mlflow"]["version"], approved_by.strip(), model_id)
     save(reg)
     return reg
+
+
+def _environment() -> dict | None:
+    """Python, library versions and LightGBM threads of the registering machine (new entries only;
+    existing entries are never rewritten)."""
+    try:
+        from finguard import baseline
+        return baseline.environment_summary()
+    except Exception as exc:                       # the registry must not fail on a missing optional tool
+        return {"error": f"{exc.__class__.__name__}: {exc}"}
 
 
 def _mlflow_register(entry: dict, model_file: Path) -> dict:

@@ -7,8 +7,12 @@
   ``cache: false`` (DVC refuses to cache a file Git already tracks).
 * ``status()``: for a machine that already ran the pipeline by hand, which stages have all their
   outputs, so ``dvc commit -f`` can record them in dvc.lock without retraining anything.
+* ``commit()``: runs that ``dvc commit -f`` for the stages whose outputs and dependencies are all
+  present, then ``dvc status``. Existing files are hashed and copied into the local DVC cache
+  (``.dvc/cache``); none is recomputed or changed.
 
     python -m finguard.mlops pipeline            # status and the dvc commands to run
+    python -m finguard.mlops pipeline --commit   # record the present outputs in dvc.lock, then dvc status
 """
 from __future__ import annotations
 
@@ -177,3 +181,39 @@ def report(root: Path = config.ROOT, log=print) -> int:
         log("  dvc commit -f " + (" ".join(ready) if len(ready) < len(rows) else ""))
         log("then `dvc status` lists what is out of date and `dvc repro` reruns only that.")
     return 1 if problems else 0
+
+
+def commit(root: Path = config.ROOT, log=print, runner=subprocess.run) -> int:
+    """``dvc commit -f`` for every stage whose outputs and dependencies all exist, then ``dvc status``.
+    Returns 0 when DVC ran and the structure check passed."""
+    problems = validate(root=root)
+    if problems:
+        log("dvc.yaml has problems; fix them first:")
+        for p in problems:
+            log(f"  - {p}")
+        return 1
+    if not (root / ".dvc").exists():
+        log("DVC is not initialised here: run `dvc init` first")
+        return 1
+    rows = status(root)
+    ready = [r["stage"] for r in rows if r["ready"]]
+    skipped = [r for r in rows if not r["ready"]]
+    if not ready:
+        log("no stage has all its outputs and dependencies on this machine; nothing to commit")
+        return 1
+    log(f"recording {len(ready)} stage(s) in dvc.lock: {' '.join(ready)}")
+    try:
+        p = runner(["dvc", "commit", "-f", *ready], cwd=root, capture_output=True, text=True)
+    except FileNotFoundError:
+        log("the `dvc` command is not installed: pip install -e \".[mlops]\"")
+        return 1
+    log((p.stdout or "") + (p.stderr or ""))
+    if p.returncode != 0:
+        log(f"dvc commit failed (exit {p.returncode})")
+        return p.returncode
+    for r in skipped:
+        miss = r["missing_outputs"] + [f"(dep) {d}" for d in r["missing_deps"]]
+        log(f"  not recorded: {r['stage']} (missing {len(miss)}: {', '.join(miss[:3])}{' ...' if len(miss) > 3 else ''})")
+    s = runner(["dvc", "status"], cwd=root, capture_output=True, text=True)
+    log("dvc status:\n" + (s.stdout or "") + (s.stderr or ""))
+    return 0 if s.returncode == 0 else s.returncode

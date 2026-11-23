@@ -1,0 +1,11 @@
+window,start_day,end_day,rows,drifted_columns,drifted_share,score_psi,alert_share,pr_auc,decision
+test,152,158,20967,0,0.0,0.0013,0.0517,0.6059,stable
+test,159,165,20802,1,0.0667,0.0137,0.054,0.5416,review
+test,166,172,20389,1,0.0667,0.028,0.0557,0.5549,review
+test,173,181,23272,0,0.0,0.0109,0.0624,0.6146,stable
+later,212,241,75731,0,0.0,,,,stable
+later,242,271,73866,0,0.0,,,,stable
+later,272,301,72642,0,0.0,,,,stable
+later,302,331,77112,0,0.0,,,,stable
+later,332,361,81515,0,0.0,,,,stable
+later,362,394,125825,5,0.3333,,,,stable

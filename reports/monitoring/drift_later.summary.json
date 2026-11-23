@@ -1,0 +1,285 @@
+{
+ "run_at": "2026-11-23 14:57:32",
+ "window": "later",
+ "policy": {
+  "drift_share": 0.5,
+  "drift_share_retrain": 0.75,
+  "score_psi_review": 0.1,
+  "score_psi_retrain": 0.25,
+  "alert_share_planned": 0.05,
+  "alert_share_tolerance": 0.5,
+  "pr_auc_drop_review": 0.15
+ },
+ "reference": {
+  "name": "validation month",
+  "days": [
+   121,
+   151
+  ],
+  "rows": 87551
+ },
+ "current": {
+  "name": "later file (unlabelled)",
+  "days": [
+   212,
+   394
+  ],
+  "rows": 506691,
+  "labelled": false
+ },
+ "evidently": "0.7.23",
+ "columns": [
+  {
+   "column": "TransactionAmt",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.010615161439643335,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.010042,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "dist1",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.04474427845704097,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.007827,
+   "missing_ref": 0.535,
+   "missing_cur": 0.5747
+  },
+  {
+   "column": "C1",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.06305148628665597,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.008988,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "C13",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.06009233646997176,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.081443,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0094
+  },
+  {
+   "column": "C14",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.05422878337863486,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.01444,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "rel_hour",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.02028526690644109,
+   "drifted": false,
+   "type": "numerical",
+   "psi": 0.002816,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "ProductCD",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.0943655319952055,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.072219,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "card4",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.03192504348174612,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.03647,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0061
+  },
+  {
+   "column": "card6",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.019413300368862334,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.033467,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0059
+  },
+  {
+   "column": "P_emaildomain",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.03295410979931125,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.010465,
+   "missing_ref": 0.1622,
+   "missing_cur": 0.1366
+  },
+  {
+   "column": "R_emaildomain",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.06610608233382921,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.055957,
+   "missing_ref": 0.8246,
+   "missing_cur": 0.7318
+  },
+  {
+   "column": "DeviceType",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.02558147374748856,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.060278,
+   "missing_ref": 0.8298,
+   "missing_cur": 0.7298
+  },
+  {
+   "column": "has_identity",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.08908504528724889,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.063978,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "M4",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.05331532320003789,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.012275,
+   "missing_ref": 0.4642,
+   "missing_cur": 0.4692
+  },
+  {
+   "column": "M6",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.007229301303394092,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.053309,
+   "missing_ref": 0.2128,
+   "missing_cur": 0.3137
+  }
+ ],
+ "dataset": {
+  "drifted_columns": 0,
+  "drifted_share": 0.0,
+  "monitored_columns": 15,
+  "dataset_drift": false
+ },
+ "score": {},
+ "html": "reports/monitoring/drift_later.html",
+ "decision": "stable",
+ "reasons": [
+  "no threshold crossed"
+ ],
+ "trend": [
+  {
+   "window": "later",
+   "start_day": 212,
+   "end_day": 241,
+   "rows": 75731,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": null,
+   "alert_share": null,
+   "pr_auc": null,
+   "decision": "stable"
+  },
+  {
+   "window": "later",
+   "start_day": 242,
+   "end_day": 271,
+   "rows": 73866,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": null,
+   "alert_share": null,
+   "pr_auc": null,
+   "decision": "stable"
+  },
+  {
+   "window": "later",
+   "start_day": 272,
+   "end_day": 301,
+   "rows": 72642,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": null,
+   "alert_share": null,
+   "pr_auc": null,
+   "decision": "stable"
+  },
+  {
+   "window": "later",
+   "start_day": 302,
+   "end_day": 331,
+   "rows": 77112,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": null,
+   "alert_share": null,
+   "pr_auc": null,
+   "decision": "stable"
+  },
+  {
+   "window": "later",
+   "start_day": 332,
+   "end_day": 361,
+   "rows": 81515,
+   "drifted_columns": 0,
+   "drifted_share": 0.0,
+   "score_psi": null,
+   "alert_share": null,
+   "pr_auc": null,
+   "decision": "stable"
+  },
+  {
+   "window": "later",
+   "start_day": 362,
+   "end_day": 394,
+   "rows": 125825,
+   "drifted_columns": 5,
+   "drifted_share": 0.3333,
+   "score_psi": null,
+   "alert_share": null,
+   "pr_auc": null,
+   "decision": "stable"
+  }
+ ],
+ "seconds": 37.0
+}

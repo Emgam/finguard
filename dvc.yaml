@@ -4,12 +4,13 @@
 # Outputs that Git already tracks (reports, info.json files, notebooks) are declared with
 # `cache: false`: DVC records their hashes in dvc.lock but leaves them to Git. Large derived
 # matrices (data/processed) are not cached either: they are rebuilt in minutes from the
-# interim tables. Cached in .dvc/cache (and pushed with `dvc push`): interim tables, model
-# files, predictions, the serving bundle, the knowledge-base index and the drift reports.
+# interim tables. Cached in the local .dvc/cache: interim tables, model files, predictions,
+# the serving and check bundles, the knowledge-base index and the drift reports.
 #
 # First time on a machine that already has the outputs (no retraining):
-#   dvc init && python -m finguard.mlops pipeline     # which stages have all their outputs
-#   dvc commit -f                                       # record them in dvc.lock
+#   python -m finguard.mlops pipeline                 # which stages have all their outputs
+#   python -m finguard.mlops pipeline --commit        # dvc commit -f those stages, then dvc status
+# There is no DVC remote: the cache is local (.dvc/cache) and `dvc push` has nowhere to go.
 # The phase2 stages assume the selected encoding is "numeric" (artifacts/phase2/selection.json).
 
 stages:
@@ -113,6 +114,22 @@ stages:
       - artifacts/phase2/lgbm_category/info.json
     outs:
       - artifacts/phase2/selection.json:
+          cache: false
+
+  calibrate:
+    desc: isotonic calibration and risk bands on the validation month (notebook 06's logic) written to a check bundle and compared with the serving bundle, which is only read
+    cmd: python -m finguard.phase2 --stage calibrate --force
+    deps:
+      - artifacts/phase2/selection.json
+      - artifacts/phase2/lgbm_numeric/preds.npz
+      - artifacts/phase2/lgbm_numeric/columns.json
+      - artifacts/phase2/model_bundle.pkl
+      - data/processed/main_numeric
+      - src/finguard/models/calibration.py
+      - src/finguard/phase2.py
+    outs:
+      - artifacts/phase2/model_bundle_check.pkl
+      - artifacts/phase2/model_bundle_check.json:
           cache: false
 
   lr:

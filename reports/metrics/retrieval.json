@@ -1,0 +1,28 @@
+{
+ "variant": "bm25",
+ "index_version": "4e38771857537a9d",
+ "all": {
+  "hit_at_1": 0.5,
+  "hit_at_5": 0.8,
+  "doc_at_5": 0.98,
+  "mrr_at_10": 0.6188
+ },
+ "dev": {
+  "hit_at_1": 0.5556,
+  "hit_at_5": 0.8148,
+  "doc_at_5": 0.963,
+  "mrr_at_10": 0.6568
+ },
+ "test": {
+  "hit_at_1": 0.4348,
+  "hit_at_5": 0.7826,
+  "doc_at_5": 1.0,
+  "mrr_at_10": 0.5743
+ },
+ "abstention": {
+  "correct_abstentions": 9,
+  "unanswerable": 10,
+  "false_abstentions": 16,
+  "hit_at_5_after_abstention": 0.6
+ }
+}

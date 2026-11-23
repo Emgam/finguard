@@ -1,0 +1,29 @@
+{
+ "model": "lgbm_numeric",
+ "valid": {
+  "pr_auc": 0.6592,
+  "roc_auc": 0.9295,
+  "precision_at_1pct": 0.9338,
+  "recall_at_1pct": 0.2775,
+  "precision_at_5pct": 0.4683,
+  "recall_at_5pct": 0.6954
+ },
+ "test": {
+  "pr_auc": 0.5805,
+  "roc_auc": 0.9068,
+  "precision_at_1pct": 0.8923,
+  "recall_at_1pct": 0.2545,
+  "precision_at_5pct": 0.4373,
+  "recall_at_5pct": 0.6239,
+  "pr_auc_ci95_lo": 0.5516,
+  "pr_auc_ci95_hi": 0.609
+ },
+ "calibration": {
+  "brier": 0.02082,
+  "ece": 0.00409
+ },
+ "gate": {
+  "passed": true,
+  "checks_failed": 0
+ }
+}

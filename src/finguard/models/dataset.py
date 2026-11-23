@@ -93,8 +93,9 @@ def load(scheme: str = "main", codes_as: str = "numeric", mmap: bool = True) -> 
 
 
 def ensure(scheme: str = "main", codes_as: str = "numeric") -> FeatureSet:
-    """Load the cache, building it first if it does not exist."""
-    if not (cache_dir(scheme, codes_as) / "X.npy").exists():
+    """Load the cache, building it first if any of its files is missing or unreadable."""
+    from finguard import stage_outputs
+    if not stage_outputs.complete(cache_dir(scheme, codes_as), stage_outputs.FEATURE_OUTPUTS):
         save(build(scheme, codes_as), codes_as)
     return load(scheme, codes_as)
 

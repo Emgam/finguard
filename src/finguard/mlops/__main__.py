@@ -7,6 +7,7 @@
     python -m finguard.mlops track status
     python -m finguard.mlops metrics                     # reports/metrics/*.json for `dvc metrics show`
     python -m finguard.mlops pipeline                    # dvc.yaml checks and which stages can be committed
+    python -m finguard.mlops pipeline --commit           # record the present outputs in dvc.lock, then dvc status
 """
 from __future__ import annotations
 
@@ -58,7 +59,7 @@ def cmd_metrics(a) -> int:
 
 def cmd_pipeline(a) -> int:
     from finguard.mlops import pipeline
-    return pipeline.report()
+    return pipeline.commit() if a.commit else pipeline.report()
 
 
 # --------------------------------------------------------------------------- check
@@ -155,6 +156,7 @@ def main() -> None:
     m = sub.add_parser("metrics", help="flat metric files for dvc metrics")
     m.set_defaults(fn=cmd_metrics)
     p = sub.add_parser("pipeline", help="dvc.yaml checks and stage status")
+    p.add_argument("--commit", action="store_true", help="dvc commit -f the stages whose outputs exist, then dvc status")
     p.set_defaults(fn=cmd_pipeline)
     a = ap.parse_args()
     if a.cmd == "contracts" and a.sample is None:

@@ -7,10 +7,14 @@ NB2B = notebooks/09_phase2_additions.ipynb
 NB3 = notebooks/10_knowledge_base.ipynb
 RUN_NB = $(shell command -v jupyter >/dev/null 2>&1 && echo "jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1" || echo "$(PY) tools/run_notebooks.py")
 
-.PHONY: install data validate notebooks eda eda-fallback test all all-phase2 phase2 phase2-notebooks phase2-fallback phase2b phase2b-notebook gate glossary kb kb-eval kb-notebook all-phase3 agents-eval agents-demo serve serve-demo demo release-check docker-up docker-demo install-mlops mlops-check contracts contracts-model drift track-sync mlflow-ui metrics pipeline dvc-dag dvc-repro
+.PHONY: install data validate notebooks eda eda-fallback test all all-phase2 phase2 phase2-notebooks phase2-fallback phase2b phase2b-notebook gate glossary kb kb-eval kb-notebook all-phase3 agents-eval agents-demo serve serve-demo demo release-check docker-up docker-demo install-mlops mlops-check contracts contracts-model drift track-sync mlflow-ui metrics pipeline dvc-dag dvc-repro install-locked baseline baseline-check env-lock env-check calibrate dvc-commit
 
 install:            ## editable install with dev tools
 	$(PY) -m pip install -e ".[dev]"
+
+install-locked:     ## the exact versions that reproduced the champion (use a NEW virtual environment)
+	$(PY) -m pip install -r requirements-lock.txt
+	$(PY) -m pip install -e . --no-deps
 
 data:               ## raw CSVs -> joined, fixed tables in data/interim (+ checksums)
 	$(PY) -m finguard.data.ingest --check-md5
@@ -30,8 +34,11 @@ eda-fallback:       ## same, without Jupyter
 	$(PY) tools/build_notebooks.py 01 02 03 04
 	$(PY) tools/run_notebooks.py $(NB)
 
-phase2:             ## Phase 2 pipeline: features, LR, LightGBM, retrains, label-delay, ablation, SHAP (resumable)
+phase2:             ## Phase 2 pipeline: features, LR, LightGBM, calibration check, retrains, label-delay, ablation, SHAP (resumable)
 	$(PY) -m finguard.phase2
+
+calibrate:          ## calibration + bands as a stage -> artifacts/phase2/model_bundle_check.{pkl,json}; model_bundle.pkl is only read
+	$(PY) -m finguard.phase2 --stage calibrate --force
 
 phase2-notebooks:   ## execute Phase 2 notebooks 05-08 (after `make phase2`)
 	$(PY) tools/build_notebooks.py 05 06 07 08
@@ -133,3 +140,19 @@ dvc-dag:            ## draw the pipeline
 dvc-repro:          ## rerun only the stages whose code, data or params changed
 	dvc repro
 
+
+# --------------------------------------------------------------------------- P0: baseline and environment
+baseline:           ## write reports/audit/baseline_manifest.json (once; never overwrites)
+	$(PY) -m finguard.baseline create
+
+baseline-check:     ## protected files and test-month IDs vs the baseline; exit 1 on a change
+	$(PY) -m finguard.baseline check
+
+env-lock:           ## write requirements-lock.txt + reports/audit/environment.json from this environment
+	$(PY) -m finguard.baseline environment
+
+env-check:          ## installed versions vs requirements-lock.txt; exit 1 if a model-affecting package differs
+	$(PY) -m finguard.baseline environment --compare
+
+dvc-commit:         ## record the outputs present on this machine in dvc.lock (nothing recomputed), then dvc status
+	$(PY) -m finguard.mlops pipeline --commit

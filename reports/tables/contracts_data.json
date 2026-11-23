@@ -1,0 +1,98 @@
+{
+ "run_at": "2026-11-23 14:32:33",
+ "pandera": "0.35.0",
+ "stage": "data",
+ "passed": true,
+ "contracts": [
+  {
+   "contract": "raw_transaction_train",
+   "rows": 590540,
+   "columns": 394,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 15.0
+  },
+  {
+   "contract": "raw_identity_train",
+   "rows": 144233,
+   "columns": 41,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 0.4
+  },
+  {
+   "contract": "raw_transaction_test",
+   "rows": 506691,
+   "columns": 393,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 10.8
+  },
+  {
+   "contract": "raw_identity_test",
+   "rows": 141907,
+   "columns": 41,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 0.4
+  },
+  {
+   "contract": "interim_train",
+   "rows": 590540,
+   "columns": 438,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 9.0
+  },
+  {
+   "contract": "interim_test",
+   "rows": 506691,
+   "columns": 437,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 6.8
+  },
+  {
+   "contract": "interim_time_disjoint",
+   "rows": null,
+   "columns": null,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 0.0,
+   "detail": "train days 0-181, later file days 212-394"
+  },
+  {
+   "contract": "interim_column_parity",
+   "rows": null,
+   "columns": null,
+   "sampled": false,
+   "passed": true,
+   "errors": 0,
+   "failures": [],
+   "warnings": [],
+   "seconds": 0.0,
+   "detail": "train and later file share every column except the label"
+  }
+ ]
+}

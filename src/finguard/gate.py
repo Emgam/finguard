@@ -8,7 +8,8 @@ Checks, all computed from the saved Phase 1-2 outputs:
 | Data          | no FAIL in the Phase 1 data-quality checks; the data contracts passed (Pandera:    |
 |               | raw files, interim tables, feature matrix, model outputs; finguard.mlops.contracts)|
 | Leakage       | no forbidden or ID/time-like input; statistics fitted on training rows only;       |
-|               | time split ordered and disjoint                                                    |
+|               | time split ordered and disjoint; test-month transaction IDs identical to the       |
+|               | baseline manifest (reports/audit/baseline_manifest.json, finguard.baseline)        |
 | Model         | test PR-AUC 95% entity-block interval entirely above the strongest baseline;       |
 |               | not worse than the current champion by more than 0.005                            |
 | Calibration   | calibrated Brier below the raw model's; band fraud rates High > Medium > Low        |
@@ -17,6 +18,8 @@ Checks, all computed from the saved Phase 1-2 outputs:
 
 With ``--register`` the model is added to the registry with this report. Promotion to
 "champion" stays a separate, human step (``python -m finguard.registry promote``).
+``--report PATH`` writes the report elsewhere (default: artifacts/phase2/gate_report.json), so the
+gate can be checked without rewriting the delivered report.
 """
 from __future__ import annotations
 
@@ -40,7 +43,7 @@ def _json(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def run(name: str = "lgbm_numeric") -> dict:
+def run(name: str = "lgbm_numeric", report_path: Path | None = None) -> dict:
     checks = []
 
     def check(gate: str, what: str, passed: bool, detail: str) -> None:
@@ -68,6 +71,9 @@ def run(name: str = "lgbm_numeric") -> dict:
               f"test {s['test']['first_day']}-{s['test']['last_day']}")
     except ValueError as exc:
         check("Leakage", "time split ordered and disjoint", False, str(exc))
+    from finguard import baseline
+    ok, detail = baseline.gate_check(fs.day, fs.transaction_id)
+    check("Leakage", "test-month transaction IDs unchanged (baseline manifest)", ok, detail)
 
     res = _json(T / "phase2_results.json")
     lo = res["block_bootstrap_ci95_lightgbm"]["pr_auc"][0]
@@ -105,7 +111,9 @@ def run(name: str = "lgbm_numeric") -> dict:
     check("Explainability", "top-5 family overlap >= 0.6", ov >= 0.6, f"{ov:.2f}")
 
     report = {"model": name, "passed": all(c["passed"] for c in checks), "checks": checks}
-    (ART / "gate_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    out = Path(report_path) if report_path is not None else ART / "gate_report.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=1), encoding="utf-8")
     return report
 
 
@@ -113,8 +121,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", default="lgbm_numeric")
     ap.add_argument("--register", action="store_true")
+    ap.add_argument("--report", type=Path, default=None, help="where to write the report (default artifacts/phase2/gate_report.json)")
     a = ap.parse_args()
-    report = run(a.name)
+    report = run(a.name, a.report)
     print(pd.DataFrame(report["checks"]).to_string(index=False))
     print("GATE", "PASSED" if report["passed"] else "FAILED")
     if a.register:

@@ -1,0 +1,67 @@
+{
+ "match": true,
+ "checks": [
+  {
+   "check": "selected code encoding",
+   "match": true,
+   "detail": "numeric vs numeric"
+  },
+  {
+   "check": "model file",
+   "match": true,
+   "detail": "artifacts/phase2/lgbm_numeric/model.txt vs artifacts/phase2/lgbm_numeric/model.txt"
+  },
+  {
+   "check": "model input columns",
+   "match": true,
+   "detail": "473 inputs"
+  },
+  {
+   "check": "band thresholds (raw score)",
+   "match": true,
+   "detail": "High >= 2.4999231305913585 vs 2.4999231305913585; Medium >= -4.527484011038993 vs -4.527484011038993"
+  },
+  {
+   "check": "isotonic calibration (thresholds and settings)",
+   "match": true,
+   "detail": "118 vs 118 thresholds"
+  },
+  {
+   "check": "calibrated probability on the validation month's raw scores",
+   "match": true,
+   "detail": "max |difference| = 0 over 87,551 rows"
+  },
+  {
+   "check": "band of every validation-month transaction",
+   "match": true,
+   "detail": "87,551 rows"
+  },
+  {
+   "check": "calibrated probability on the test month's raw scores",
+   "match": true,
+   "detail": "max |difference| = 0 over 85,430 rows"
+  },
+  {
+   "check": "band of every test-month transaction",
+   "match": true,
+   "detail": "85,430 rows"
+  },
+  {
+   "check": "feature builder (fitted on the training window)",
+   "match": true,
+   "detail": "identical fitted state"
+  }
+ ],
+ "created": "2026-11-23 14:20:26",
+ "model": "lgbm_numeric",
+ "labels_used": "validation month only (days 121-151, 87,551 rows); test-month labels are not read",
+ "check_bundle": {
+  "path": "artifacts/phase2/model_bundle_check.pkl",
+  "sha256": "8d4ef2f4c8dc7bdd9dc9661f779ffadf99e12dd023c010ccaadc300a65be6c04"
+ },
+ "serving_bundle": {
+  "path": "artifacts/phase2/model_bundle.pkl",
+  "sha256": "c50b6ebe1d39bb1a801931bddd55f8a9adee7bd5819f869802e4acc343ceb42c",
+  "unchanged": true
+ }
+}

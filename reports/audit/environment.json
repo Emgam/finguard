@@ -1,0 +1,134 @@
+{
+ "captured": "2026-11-22 16:19:37",
+ "python": "3.13.18",
+ "implementation": "CPython",
+ "platform": "Linux-6.18.44-fc-v726-x86_64-with-glibc2.39",
+ "cpu_count": 2,
+ "packages": {
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scikit-learn": "1.9.1",
+  "scipy": "1.18.1",
+  "lightgbm": "4.6.0",
+  "pyarrow": null,
+  "pandera": "0.35.0"
+ },
+ "lightgbm_threads": 2,
+ "training": {
+  "lightgbm_params": {
+   "objective": "binary",
+   "learning_rate": 0.05,
+   "num_leaves": 127,
+   "min_data_in_leaf": 100,
+   "feature_fraction": 0.5,
+   "bagging_fraction": 0.8,
+   "bagging_freq": 1,
+   "lambda_l2": 1.0,
+   "max_bin": 255,
+   "cat_smooth": 10.0,
+   "cat_l2": 10.0,
+   "min_data_per_group": 100,
+   "max_cat_threshold": 32,
+   "metric": "average_precision",
+   "deterministic": true,
+   "force_row_wise": true,
+   "num_threads": 2,
+   "verbose": -1
+  },
+  "lightgbm_threads": 2,
+  "FINGUARD_THREADS": "2",
+  "num_boost_round": 3000,
+  "early_stopping_rounds": 100,
+  "seeds": {
+   "seed": 42,
+   "bagging_seed": 43,
+   "feature_fraction_seed": 44,
+   "data_random_seed": 45
+  },
+  "split_days": {
+   "train": [
+    0,
+    120
+   ],
+   "valid": [
+    121,
+    151
+   ],
+   "test": [
+    152,
+    181
+   ]
+  }
+ },
+ "locked": {
+  "attrs": "26.1.0",
+  "cffi": "2.1.1",
+  "charset-normalizer": "3.5.1",
+  "click": "8.5.0",
+  "cloudpickle": "3.1.2",
+  "contourpy": "1.4.0",
+  "cryptography": "50.0.1",
+  "cycler": "0.12.1",
+  "evidently": "0.7.23",
+  "fastapi": "0.162.2",
+  "fonttools": "4.67.0",
+  "h11": "0.16.0",
+  "iniconfig": "2.3.0",
+  "joblib": "1.6.0",
+  "jsonschema": "4.26.0",
+  "jsonschema-specifications": "2025.9.1",
+  "kiwisolver": "1.5.1",
+  "lightgbm": "4.6.0",
+  "matplotlib": "3.11.2",
+  "mlflow": "3.17.2",
+  "narwhals": "2.27.1",
+  "numpy": "2.5.3",
+  "packaging": "26.3",
+  "pandas": "3.0.5",
+  "pandera": "0.35.0",
+  "pdfminer.six": "20260107",
+  "pdfplumber": "0.11.10",
+  "pillow": "12.3.0",
+  "pluggy": "1.6.0",
+  "pycparser": "3.0",
+  "pygments": "2.21.0",
+  "pyparsing": "3.3.3",
+  "pypdfium2": "5.13.0",
+  "pytest": "9.1.1",
+  "python-dateutil": "2.9.0.post0",
+  "pyyaml": "6.0.3",
+  "referencing": "0.37.0",
+  "reportlab": "5.0.1",
+  "rpds-py": "2026.6.3",
+  "scikit-learn": "1.9.1",
+  "scipy": "1.18.1",
+  "six": "1.17.0",
+  "threadpoolctl": "3.7.0",
+  "uvicorn": "0.54.0"
+ },
+ "from_source_checkouts": [
+  "evidently",
+  "fastapi",
+  "lightgbm",
+  "mlflow",
+  "pandera"
+ ],
+ "not_installed": [
+  "dvc",
+  "httpx",
+  "jupyter",
+  "langgraph",
+  "nbconvert",
+  "pyarrow",
+  "ruff",
+  "sentence-transformers"
+ ],
+ "verification": {
+  "model_file_checked": "/home/claude/audit/out/lgbm_numeric_model.txt",
+  "sha256": "47eb7cf3125059f73717a5490050e865831fa3c4366581f75fcc4e070598eab9",
+  "champion": "lgbm_numeric-v1",
+  "champion_sha256": "47eb7cf3125059f73717a5490050e865831fa3c4366581f75fcc4e070598eab9",
+  "matches_champion": true,
+  "note": "the file was retrained in this environment and compared with the registered champion"
+ }
+}
