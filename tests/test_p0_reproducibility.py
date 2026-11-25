@@ -368,3 +368,21 @@ def test_model_identifiers_detect_a_changed_model_file(tmp_path):
     assert ident["registry"][0]["file_matches_registry"] is True and ident["aliases"] == {"champion": "lgbm_numeric-v1"}
     (tmp_path / "artifacts" / "phase2" / "lgbm_numeric" / "model.txt").write_bytes(MODEL_BYTES + b"tree=1\n")
     assert baseline.model_identifiers(tmp_path)["registry"][0]["file_matches_registry"] is False
+
+
+def test_dvc_params_from_config_py_are_not_dicts():
+    """DVC reads src/finguard/config.py as Python literals and compares each tracked value with what
+    dvc.lock (YAML) stored. Tuples inside a dict come back as lists, so a dict such as SPLIT_DAYS
+    would always show as modified: track its windows one by one instead."""
+    import yaml
+    from finguard import config
+    stages = yaml.safe_load((config.ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
+    tracked = [k for st in stages.values() for p in st.get("params") or [] if isinstance(p, dict)
+               for k in p.get("src/finguard/config.py", [])]
+    assert "SPLIT_DAYS.train" in tracked
+    for key in tracked:
+        name, *path = key.split(".")
+        value = getattr(config, name)
+        for part in path:
+            value = value[part]
+        assert not isinstance(value, dict), f"{key}: a dict parameter is always reported as modified by dvc status"

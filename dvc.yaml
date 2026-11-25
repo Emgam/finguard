@@ -56,8 +56,10 @@ stages:
       - data/interim/manifest.json
       - src/finguard/mlops/contracts.py
     params:
-      - src/finguard/config.py:
-          - SPLIT_DAYS
+      - src/finguard/config.py:          # one key per window: DVC compares a dict of tuples with the
+          - SPLIT_DAYS.train             # lists it stored in dvc.lock and reports it as always modified
+          - SPLIT_DAYS.valid
+          - SPLIT_DAYS.test
     outs:
       - reports/tables/contracts_data.json:
           cache: false
@@ -74,7 +76,9 @@ stages:
       - src/finguard/eda/missingness.py
     params:
       - src/finguard/config.py:
-          - SPLIT_DAYS
+          - SPLIT_DAYS.train
+          - SPLIT_DAYS.valid
+          - SPLIT_DAYS.test
           - RANDOM_SEED
       - params.yaml:
           - contracts.feature_sample

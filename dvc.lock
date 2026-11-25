@@ -877,16 +877,15 @@ stages:
       size: 20501
     params:
       src/finguard/config.py:
-        SPLIT_DAYS:
-          train:
-          - 0
-          - 120
-          valid:
-          - 121
-          - 151
-          test:
-          - 152
-          - 181
+        SPLIT_DAYS.test:
+        - 152
+        - 181
+        SPLIT_DAYS.train:
+        - 0
+        - 120
+        SPLIT_DAYS.valid:
+        - 121
+        - 151
     outs:
     - path: reports/tables/contracts_data.json
       hash: md5
@@ -925,16 +924,15 @@ stages:
         contracts.feature_sample: 100000
       src/finguard/config.py:
         RANDOM_SEED: 42
-        SPLIT_DAYS:
-          train:
-          - 0
-          - 120
-          valid:
-          - 121
-          - 151
-          test:
-          - 152
-          - 181
+        SPLIT_DAYS.test:
+        - 152
+        - 181
+        SPLIT_DAYS.train:
+        - 0
+        - 120
+        SPLIT_DAYS.valid:
+        - 121
+        - 151
     outs:
     - path: data/processed/main_category
       hash: md5
@@ -1022,20 +1020,20 @@ stages:
       size: 427
     - path: reports/monitoring/drift_later.html
       hash: md5
-      md5: 78233e99cea1b1faba5ed0c3b5cef68e
+      md5: 59567869cb837866c2ab51d326427a8f
       size: 4287459
     - path: reports/monitoring/drift_later.summary.json
       hash: md5
-      md5: 0221af957612cc740823b917b059f592
-      size: 6217
+      md5: f2c9076491f76b3ff70b1348866f0f89
+      size: 6218
     - path: reports/monitoring/drift_test.html
       hash: md5
-      md5: 7f45cfe3918e2521ec835cbd98551574
+      md5: ff00d67de2eba4cf2d38a7b29b081747
       size: 4324095
     - path: reports/monitoring/drift_test.summary.json
       hash: md5
-      md5: 52b97ad92805d8d0275c08c6dfba2512
-      size: 6137
+      md5: 9d4c60281d267ed2d41c0f96d90c7ce9
+      size: 6135
     - path: reports/monitoring/drift_trend.csv
       hash: md5
       md5: eb7e351b5ca1814a6e4c836191ad628a
