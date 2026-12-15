@@ -127,3 +127,36 @@ def test_challenger_endpoints(reg_file, tmp_path, monkeypatch):
     assert t["champion"]["band"] == "Low" and t["challenger"]["band"] == "High" and t["served"] == "champion"
     with pytest.raises(ApiError):
         Service.challenger_transaction(svc, 1)
+
+
+def test_promotion_needs_attested_manual_checks_and_an_online_path_and_can_roll_back(reg_file, tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, "_environment", lambda: None)
+    monkeypatch.setattr(registry, "_mlflow_register", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no MLflow")))
+    monkeypatch.setattr(registry, "_mlflow_alias", lambda *a, **k: None)
+    e = registry.register_package(_package(tmp_path), "lgbm_label_history_30d")
+    registry.set_challenger(e["model_id"], "owner")
+    registry.record_gate(e["model_id"], {"passed": True, "manual_checks_open": ["M1"], "manual_checks": {"M1": "label delay"}})
+    with pytest.raises(RuntimeError, match="open manual gate checks"):
+        registry.promote(e["model_id"], "champion", "approver")
+    with pytest.raises(ValueError):
+        registry.attest(e["model_id"], "M1", "", "ref")
+    with pytest.raises(ValueError, match="not an open manual check"):
+        registry.attest(e["model_id"], "M9", "ops lead", "ref")
+    registry.attest(e["model_id"], "M1", "operations lead", "ticket OPS-123")
+    registry.record_gate(e["model_id"], {"passed": True, "manual_checks_open": ["M1"]})             # gate re-run keeps it
+    assert registry.open_manual_checks(registry.load()["models"][1]) == []
+    with pytest.raises(RuntimeError, match="batch only"):                                            # label-history model
+        registry.promote(e["model_id"], "champion", "approver")
+    assert registry.load()["aliases"]["champion"] == "lgbm_numeric-v1"
+    # a servable model: promotion keeps the previous champion, rollback restores it
+    reg = registry.load()
+    reg["models"][1].pop("serving"); reg["models"][1]["features"] = {}
+    registry.save(reg)
+    registry.promote(e["model_id"], "champion", "approver")
+    reg = registry.load()
+    assert reg["aliases"]["champion"] == e["model_id"] and reg["history"][-1]["previous"] == "lgbm_numeric-v1"
+    registry.rollback("champion", "approver")
+    reg = registry.load()
+    assert reg["aliases"]["champion"] == "lgbm_numeric-v1" and reg["history"][-1]["event"] == "rollback"
+    with pytest.raises(RuntimeError, match="nothing to roll back"):
+        registry.rollback("champion", "approver")

@@ -300,15 +300,16 @@ def gate(name: str = DEFAULT, verify_result: dict | None = None) -> dict:
     report = {"challenger": entry["model_id"], "champion": champion_id, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
               "thresholds": {k: list(v) if isinstance(v, tuple) else v for k, v in g.items()}, "checks": checks,
               "passed": all(c["passed"] for c in automated),
-              "manual_checks_open": [c["check"] for c in checks if c["passed"] is None],
-              "decision": ("automated gates passed; promotion still needs the manual check and a named approver "
-                           "(python -m finguard.registry promote ...)") if all(c["passed"] for c in automated)
+              "manual_checks_open": [c["gate"] for c in checks if c["passed"] is None],
+              "manual_checks": {c["gate"]: c["check"] for c in checks if c["passed"] is None},
+              "decision": ("automated gates passed; promotion still needs the manual check attested by a named person "
+                           "and an online serving path for label-history features") if all(c["passed"] for c in automated)
                           else "automated gates failed: stays challenger",
               "caveats": CAVEATS, "champion_untouched": True}
     out = REPORT_ROOT / name
     out.mkdir(parents=True, exist_ok=True)
     (out / "gate_report.json").write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
-    registry.record_gate(entry["model_id"], {k: report[k] for k in ("passed", "created", "manual_checks_open", "decision")}
+    registry.record_gate(entry["model_id"], {k: report[k] for k in ("passed", "created", "manual_checks_open", "manual_checks", "decision")}
                          | {"report": f"reports/challenger/{name}/gate_report.json"})
     return report
 

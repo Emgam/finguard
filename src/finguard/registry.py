@@ -15,7 +15,12 @@ sets the same alias there, with the approver as a version tag. The store default
 
     python -m finguard.registry register --name lgbm_numeric
     python -m finguard.registry promote MODEL_ID --alias champion --approved-by "Full Name"
+    python -m finguard.registry attest MODEL_ID --check M1 --by "Name, role" --evidence "reference"
+    python -m finguard.registry rollback --alias champion --approved-by "Full Name"
     python -m finguard.registry show
+
+Promotion to champion also refuses a model with open manual gate checks (until a named person attests
+them) and a model the online scorer cannot serve (``serving.online`` false, e.g. label-history models).
 """
 from __future__ import annotations
 
@@ -106,6 +111,7 @@ def register_package(package_dir: Path, name: str) -> dict:
              "params": man.get("params"), "best_iteration": man.get("best_iteration"), "metrics": man.get("metrics"),
              "experiment_run": man.get("experiment_run"), "features": man.get("features"), "caveats": man.get("caveats"),
              "gate": None, "environment": _environment(),
+             "serving": {"online": False, "batch": True, "note": "needs label-history features: finguard.batch only"},
              "mlflow": {"status": "not registered: this scorer needs the label-history features at scoring time "
                                   "(finguard.batch), which the MLflow pyfunc wrapper of the champion does not compute"}}
     reg["models"].append(entry)
@@ -138,9 +144,44 @@ def record_gate(model_id: str, gate_report: dict) -> dict:
     entry = next((m for m in reg["models"] if m["model_id"] == model_id), None)
     if entry is None:
         raise KeyError(model_id)
-    entry["gate"] = gate_report
+    kept = [a for a in (entry.get("gate") or {}).get("attestations", []) if a["check"] in gate_report.get("manual_checks_open", [])]
+    entry["gate"] = gate_report | ({"attestations": kept} if kept else {})       # attestations survive a re-run of the gate
     reg["history"].append({"event": "gate", "model_id": model_id, "passed": bool(gate_report.get("passed")),
                            "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    save(reg)
+    return entry
+
+
+def open_manual_checks(entry: dict) -> list[str]:
+    """Manual gate checks (``M1`` ...) of an entry that no named person has attested yet."""
+    gate = entry.get("gate") or {}
+    done = {a["check"] for a in gate.get("attestations", [])}
+    return [c for c in gate.get("manual_checks_open", []) if c not in done]
+
+
+def batch_only(entry: dict) -> bool:
+    """True for a model the online scorer cannot serve (it needs label-history features, finguard.batch)."""
+    serving = entry.get("serving") or {}
+    return serving.get("online") is False or bool((entry.get("features") or {}).get("label_delay_days"))
+
+
+def attest(model_id: str, check: str, by: str, evidence: str) -> dict:
+    """Record that a named person confirmed a manual gate check out of band (e.g. the operations team's
+    confirmation of the label delay), with a reference to the evidence. Does not promote anything."""
+    if not by or not by.strip() or not evidence or not evidence.strip():
+        raise ValueError("an attestation needs the person (name and role) and a reference to the evidence")
+    reg = load()
+    entry = next((m for m in reg["models"] if m["model_id"] == model_id), None)
+    if entry is None:
+        raise KeyError(model_id)
+    gate = entry.get("gate") or {}
+    if check not in gate.get("manual_checks_open", []):
+        raise ValueError(f"{check} is not an open manual check of {model_id} (open: {gate.get('manual_checks_open', [])}); "
+                         "re-run the gate first if it lists checks by text")
+    at = time.strftime("%Y-%m-%d %H:%M:%S")
+    gate.setdefault("attestations", []).append({"check": check, "by": by.strip(), "evidence": evidence.strip(), "at": at})
+    entry["gate"] = gate
+    reg["history"].append({"event": "attest", "model_id": model_id, "check": check, "by": by.strip(), "at": at})
     save(reg)
     return entry
 
@@ -154,16 +195,41 @@ def promote(model_id: str, alias: str, approved_by: str) -> dict:
         raise KeyError(model_id)
     if not (entry.get("gate") or {}).get("passed"):
         raise RuntimeError(f"{model_id} has no passing gate report; run `python -m finguard.gate` first")
+    if alias == "champion" and open_manual_checks(entry):
+        raise RuntimeError(f"{model_id} has open manual gate checks {open_manual_checks(entry)}; a named person must attest "
+                           f"them first (python -m finguard.registry attest {model_id} --check ID --by NAME --evidence REF)")
+    if alias == "champion" and batch_only(entry):
+        raise RuntimeError(f"{model_id} is scored in batch only (label-history features); the API's online scorer cannot "
+                           "serve it yet, so it cannot become the champion")
     previous = reg["aliases"].get(alias)
     reg["aliases"][alias] = model_id
     reg["history"].append({"event": "promote", "alias": alias, "model_id": model_id, "previous": previous,
                            "approved_by": approved_by.strip(), "at": time.strftime("%Y-%m-%d %H:%M:%S")})
-    if not (entry.get("mlflow") or {}).get("version"):          # registered before MLflow was installed
-        res = _mlflow_register(entry, config.ROOT / entry["model_file"])
+    if not (entry.get("mlflow") or {}).get("version") and not str((entry.get("mlflow") or {}).get("status", "")).startswith("not registered"):
+        res = _mlflow_register(entry, config.ROOT / entry["model_file"])            # registered before MLflow was installed
         if res.get("version"):
             entry["mlflow"] = {k: res.get(k) for k in ("status", "name", "version", "run_id")}
     if (entry.get("mlflow") or {}).get("version"):
         _mlflow_alias(alias, entry["mlflow"]["version"], approved_by.strip(), model_id)
+    save(reg)
+    return reg
+
+
+def rollback(alias: str, approved_by: str) -> dict:
+    """Point ``alias`` back at the model it had before its last promotion (kept in the history)."""
+    if not approved_by or not approved_by.strip():
+        raise ValueError("a rollback needs the name of the person who approves it")
+    reg = load()
+    last = next((h for h in reversed(reg["history"]) if h.get("alias") == alias and h["event"] in ("promote", "rollback")), None)
+    if last is None or last["event"] != "promote" or not last.get("previous"):
+        raise RuntimeError(f"nothing to roll back for alias {alias}: its last change has no previous model")
+    current, previous = reg["aliases"].get(alias), last["previous"]
+    reg["aliases"][alias] = previous
+    reg["history"].append({"event": "rollback", "alias": alias, "model_id": previous, "previous": current,
+                           "approved_by": approved_by.strip(), "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    prev_entry = next((m for m in reg["models"] if m["model_id"] == previous), {})
+    if (prev_entry.get("mlflow") or {}).get("version"):
+        _mlflow_alias(alias, prev_entry["mlflow"]["version"], approved_by.strip(), previous)
     save(reg)
     return reg
 
@@ -195,12 +261,20 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("register"); r.add_argument("--name", default="lgbm_numeric")
     p = sub.add_parser("promote"); p.add_argument("model_id"); p.add_argument("--alias", default="champion"); p.add_argument("--approved-by", required=True)
+    t = sub.add_parser("attest"); t.add_argument("model_id"); t.add_argument("--check", required=True)
+    t.add_argument("--by", required=True); t.add_argument("--evidence", required=True)
+    b = sub.add_parser("rollback"); b.add_argument("--alias", default="champion"); b.add_argument("--approved-by", required=True)
     sub.add_parser("show")
     a = ap.parse_args()
     if a.cmd == "register":
         print(json.dumps(register(a.name), indent=1, default=float)[:2000])
     elif a.cmd == "promote":
         print(json.dumps(promote(a.model_id, a.alias, a.approved_by)["aliases"], indent=1))
+    elif a.cmd == "attest":
+        e = attest(a.model_id, a.check, a.by, a.evidence)
+        print(f"{a.check} attested for {a.model_id}; still open: {open_manual_checks(e) or 'none'}")
+    elif a.cmd == "rollback":
+        print(json.dumps(rollback(a.alias, a.approved_by)["aliases"], indent=1))
     else:
         reg = load()
         print(json.dumps({"aliases": reg["aliases"], "models": [{k: m[k] for k in ("model_id", "registered", "code")} | {
