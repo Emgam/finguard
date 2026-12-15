@@ -1,7 +1,7 @@
 {
  "challenger": "lgbm_label_history_30d-v1",
- "champion": "lgbm_label_history_30d-v1",
- "created": "2026-12-15 20:10:22",
+ "champion": "lgbm_numeric-v1",
+ "created": "2026-12-15 20:14:46",
  "thresholds": {
   "serving_max_abs_raw_difference": 1e-09,
   "min_valid_gain": 0.005,
