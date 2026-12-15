@@ -129,6 +129,48 @@ class HistoryStore:
         return man
 
 
+class OnlineHistory:
+    """The history store indexed by proxy entity, for scoring one transaction at a time (the API).
+
+    Loaded once; ``rows_for`` returns the entity's transactions earlier than the scored one, with their
+    labels. Single requests are not appended: the history grows through batch runs (``score``)."""
+
+    def __init__(self, store: HistoryStore | None = None):
+        self.store = store or HistoryStore()
+        self.table = self.store.load()
+        self.manifest = self.store.manifest
+        key = build_proxy_entity(self.table)
+        self._groups = pd.Series(np.arange(len(self.table))).groupby(key.to_numpy(dtype=object), dropna=True).apply(np.asarray).to_dict()
+        self._time = self.table[config.TIME].to_numpy(dtype="float64")
+
+    def rows_for(self, row: pd.DataFrame) -> pd.DataFrame:
+        key = build_proxy_entity(row).iloc[0]
+        if pd.isna(key) or key not in self._groups:
+            return self.table.iloc[[]]
+        idx = self._groups[key]
+        tid = row[config.KEY].iloc[0] if config.KEY in row else None
+        keep = (self._time[idx] <= float(row[config.TIME].iloc[0])) & (self.table[config.KEY].to_numpy()[idx] != tid)
+        return self.table.iloc[idx[keep]]
+
+    def row_frame(self, fields: dict) -> pd.DataFrame:
+        """One transaction in the interim layout from its Kaggle fields (missing fields are missing values)."""
+        txn, ident = expected_columns()
+        unknown = [k for k in fields if k not in txn and k not in ident and k.replace("-", "_") not in ident]
+        if unknown:
+            raise ValueError(f"unknown field(s): {unknown[:5]}")
+        for k in (config.KEY, config.TIME, "TransactionAmt"):
+            if fields.get(k) is None:
+                raise ValueError(f"{k} is required")
+        if float(fields["TransactionAmt"]) <= 0:
+            raise ValueError("TransactionAmt must be positive")
+        clean = {k.replace("-", "_") if k.startswith("id-") else k: v for k, v in fields.items()}
+        dt = ingest._dtype_map(txn + ident)
+        frame = pd.DataFrame({c: pd.Series([clean.get(c)], dtype=dt[c] if dt[c] != "str" else "object") for c in txn + ident})
+        frame[config.KEY] = frame[config.KEY].astype("int64")
+        frame["has_identity"] = np.int8(any(clean.get(c) is not None for c in ident))
+        return ingest.add_time_index(frame, self.manifest["time_origin_seconds"])
+
+
 # --------------------------------------------------------------------------- reading a batch
 def _schema_check(df: pd.DataFrame, expected: list[str], what: str) -> list[str]:
     missing = [c for c in expected if c not in df.columns]
@@ -249,7 +291,7 @@ def label_view(history: pd.DataFrame, batch: pd.DataFrame, delay_days: int, feed
 def _reasons(booster, X: np.ndarray, columns: list[str]) -> list[list[tuple[str, float]]]:
     from finguard.explain import reasons as R
     contrib = booster.predict(X, pred_contrib=True)
-    fam = R.family_matrix(contrib, columns)
+    fam = R.family_matrix(contrib, [f"entity_{c}" if c.startswith("lab_") else c for c in columns])
     out = []
     for i in range(len(fam)):
         row = fam.iloc[i]
@@ -305,9 +347,7 @@ def load_scorer(model: str = "champion", art_dir: Path | None = None):
         from finguard import challenger
         return challenger.load_scorer()
     from finguard.serving.scorer import ART, Scorer
-    sc = Scorer(art_dir or ART)
-    sc.bundle_path = Path(art_dir or ART) / "model_bundle.pkl"
-    return sc
+    return Scorer(art_dir or ART)                               # the registry champion's bundle
 
 
 def score(transactions: Path, identity: Path | None, out_dir: Path, update_history: bool = True,

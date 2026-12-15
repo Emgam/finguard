@@ -48,12 +48,39 @@ def _num(col: str) -> int:
     return int(m.group(1)) if m else 0
 
 
+def served_bundle(art_dir: Path = ART) -> Path:
+    """The bundle of the registry's champion.
+
+    A champion packaged outside Phase 2 (a promoted challenger) has its own ``bundle_file``; every other
+    champion is served from ``artifacts/phase2/model_bundle.pkl``. Promotion and rollback therefore switch
+    the served model without writing any bundle. An explicit ``art_dir`` always means its model_bundle.pkl."""
+    default = Path(art_dir) / "model_bundle.pkl"
+    reg = Path(config.ROOT / "artifacts" / "registry.json")
+    if Path(art_dir) != ART or not reg.exists():
+        return default
+    r = json.loads(reg.read_text(encoding="utf-8"))
+    entry = next((m for m in r.get("models", []) if m["model_id"] == r.get("aliases", {}).get("champion")), {})
+    if not entry.get("bundle_file"):
+        return default
+    path = Path(config.ROOT / entry["bundle_file"])
+    if not path.exists():
+        raise FileNotFoundError(f"the champion {entry['model_id']} is served from {entry['bundle_file']}, which is missing")
+    return path
+
+
 class Scorer:
-    def __init__(self, art_dir: Path = ART):
-        with open(Path(art_dir) / "model_bundle.pkl", "rb") as f:
+    def __init__(self, art_dir: Path = ART, bundle_path: Path | None = None):
+        self.bundle_path = Path(bundle_path) if bundle_path else served_bundle(art_dir)
+        with open(self.bundle_path, "rb") as f:
             b = pickle.load(f)
         self.builder, self.iso, self.bands = b["builder"], b["isotonic"], b["bands"]
         self.columns = b["columns"]["columns"]
+        self.codes_as = b.get("codes_as", "numeric")
+        lh = b.get("label_history") or {}
+        self.label_delay_days = lh.get("delay_days")                     # label-history models (finguard.challenger)
+        self.labels_used = None
+        # label-history inputs explain as proxy-entity history (their reason family)
+        self._family_columns = [f"entity_{c}" if c.startswith("lab_") else c for c in self.columns]
         self.model_path = Path(config.ROOT / b["model_file"])
         self.booster = lgb.Booster(model_file=str(self.model_path))
         self.model_sha = _sha(self.model_path)[:12]
@@ -85,7 +112,7 @@ class Scorer:
 
     def signal_group(self, contrib: np.ndarray, family: str) -> str | None:
         """Name the anonymized signal group (NaN block) that contributed most within a family."""
-        cols = [(c, v) for c, v in zip(self.columns, contrib) if R.family(c) == family]
+        cols = [(c, v) for c, v in zip(self._family_columns, contrib) if R.family(c) == family]
         if not cols:
             return None
         top = max(cols, key=lambda cv: cv[1])[0]
@@ -98,7 +125,7 @@ class Scorer:
     def explain_features(self, feats: pd.DataFrame, k: int = 5) -> list[list[dict]]:
         X = self._matrix(feats)
         contrib = self.booster.predict(X, pred_contrib=True)
-        fam = R.family_matrix(contrib, self.columns)
+        fam = R.family_matrix(contrib, self._family_columns)
         readable = R.decode(feats[self.columns].reset_index(drop=True), self.builder)
         out = []
         for i in range(len(feats)):
@@ -137,12 +164,51 @@ class Scorer:
             target = frame.index[-len(row):]
         else:
             target = row.index
-        feats = self.builder.transform(frame).loc[target]
+        # the history's label column (label-history models) is not a model input
+        feats = self.builder.transform(frame.drop(columns=["label"], errors="ignore")).loc[target]
+        if self.label_delay_days:
+            feats = self._with_labels(feats, row, history)
         flags = novelty_flags(frame).loc[target]
         scored = self.score_features(feats)
         reasons = self.explain_features(feats)[0] if explain else []
         tid = row[config.KEY].iloc[0] if config.KEY in row else None
         return self._result(scored.iloc[0], reasons, flags.iloc[0], tid)
+
+    def _with_labels(self, feats: pd.DataFrame, row: pd.DataFrame, history: pd.DataFrame) -> pd.DataFrame:
+        """Label-history inputs of ``row`` from its entity's earlier transactions (``finguard.batch.label_view``):
+        ground truth where the history carries it (``label`` or ``isFraud``), else the analyst's latest
+        decision; only transactions at least ``label_delay_days`` older count."""
+        from finguard import batch
+        h = history.reindex(columns=batch.HISTORY_COLUMNS).reset_index(drop=True)
+        if batch.LABEL in history:
+            h[batch.LABEL] = history[batch.LABEL].astype("Int8").to_numpy()
+        elif config.TARGET in history:
+            h[batch.LABEL] = history[config.TARGET].astype("Int8").to_numpy()
+        else:
+            h[batch.LABEL] = pd.array([pd.NA] * len(h), dtype="Int8")
+        r = row.reindex(columns=batch.HISTORY_COLUMNS).reset_index(drop=True)
+        lab, self.labels_used = batch.label_view(h, r, self.label_delay_days, batch.feedback_labels())
+        feats = feats.copy()
+        for c in lab.columns:
+            feats[c] = lab[c].to_numpy(dtype="float32")
+        return feats
+
+    def test_predictions(self) -> dict:
+        """Saved validation and test predictions of the served model (the API's alert queue)."""
+        from finguard import phase2
+        man = self.bundle_path.parent / "manifest.json"
+        if self.bundle_path.name != "model_bundle.pkl" and man.exists():
+            run = json.loads(man.read_text(encoding="utf-8"))["experiment_run"]
+            with np.load(config.ROOT / "artifacts" / "experiments" / run / "preds.npz") as z:
+                return {k: z[k] for k in z.files}
+        return phase2.load_preds(self.model_path.parent.name)
+
+    @cached_property
+    def _label_cache(self) -> np.ndarray:
+        """Label-history inputs of every labelled transaction (the training definition, whole table)."""
+        from finguard import experiments
+        from finguard.data.ingest import load_table
+        return experiments.label_history(load_table("train"), self.label_delay_days).to_numpy(dtype="float32")
 
     # ------------------------------------------------------------------ cached path (labelled period)
     @cached_property
@@ -158,6 +224,11 @@ class Scorer:
             raise KeyError(f"not in the labelled feature cache: {list(rows[rows.isna()].index)}")
         idx = rows.to_numpy(dtype=int)
         feats = pd.DataFrame(np.asarray(fs.X[idx]), columns=fs.columns)
+        if self.label_delay_days:
+            from finguard import experiments
+            lab = self._label_cache[idx]
+            for j, c in enumerate(["lab_known_txn", "lab_known_fraud", "lab_fraud_share", "lab_days_since_fraud"]):
+                feats[c] = lab[:, j]
         scored = self.score_features(feats)
         reasons = self.explain_features(feats) if explain else [[] for _ in idx]
         return [self._result(scored.iloc[i], reasons[i], None, fs.transaction_id[j]) for i, j in enumerate(idx)]

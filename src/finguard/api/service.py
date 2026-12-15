@@ -114,6 +114,17 @@ CHAT_BODY = {
     "type": "object", "additionalProperties": False, "required": ["message"],
     "properties": {"message": {"type": "string", "minLength": 2, "maxLength": 2000}, "transaction_id": TX, "llm": LLM},
 }
+SCORE_BODY = {
+    "type": "object", "additionalProperties": False, "required": ["transaction"],
+    "properties": {"transaction": {"type": "object", "description": "Kaggle-layout fields; TransactionID, TransactionDT, "
+                                                                    "TransactionAmt required, any missing field is a missing value"},
+                   "explain": {"type": "boolean", "default": True}},
+}
+FEEDBACK_BODY = {
+    "type": "object", "additionalProperties": False, "required": ["transaction_id", "decision", "analyst"],
+    "properties": {"transaction_id": TX, "decision": {"enum": list(DECISIONS)},
+                   "analyst": {"type": "string", "minLength": 1, "maxLength": 80}, "note": {"type": "string", "maxLength": 1000}},
+}
 DECISION_BODY = {
     "type": "object", "additionalProperties": False, "required": ["decision", "analyst"],
     "properties": {"decision": {"enum": list(DECISIONS)}, "analyst": {"type": "string", "minLength": 1, "maxLength": 80},
@@ -149,6 +160,10 @@ ROUTES = [
           path_params={"case_id": CASE_ID}, media_type="text/markdown"),
     Route("POST", "/api/cases/{case_id}/decision", "decide", "Record an analyst's decision on a case",
           path_params={"case_id": CASE_ID}, body=DECISION_BODY),
+    Route("POST", "/api/score", "score", "Score one new transaction with the served champion (entity and label history "
+          "from the history store; not appended)", body=SCORE_BODY),
+    Route("POST", "/api/feedback", "feedback", "Record an analyst's decision on any transaction (kept apart from "
+          "ground-truth labels; label-history models read confirmed_fraud and false_positive)", body=FEEDBACK_BODY),
     Route("GET", "/api/challenger", "get_challenger",
           "The registered challenger: registry entry, gate report and latest shadow run (scored offline, never served)",
           needs_ready=False),
@@ -424,6 +439,47 @@ class Service:
             out[tool] = item["output"]
         out["cases"] = self.world.ctx.case_store.list(transaction_id=transaction_id, limit=20)["cases"]
         return {"transaction_id": transaction_id, **out, "synthetic": self.world.synthetic, "disclaimer": DISCLAIMER}
+
+    # ------------------------------------------------------------------ single-transaction scoring and feedback
+    def score(self, body: dict) -> dict:
+        from finguard import batch
+        scorer = getattr(self.world.ctx, "scorer", None)
+        if scorer is None or not hasattr(scorer, "score_transaction"):
+            raise ApiError(503, "no_scorer", "this world has no model scorer")
+        if getattr(self, "_online", None) is None:
+            try:
+                self._online = batch.OnlineHistory()
+            except FileNotFoundError as e:
+                raise ApiError(503, "no_history", str(e)) from None
+        try:
+            row = self._online.row_frame(body["transaction"])
+        except (ValueError, TypeError) as e:
+            raise ApiError(400, "invalid_transaction", str(e)) from None
+        hist = self._online.rows_for(row)
+        r = scorer.score_transaction(row, hist.reindex(columns=list(row.columns) + [batch.LABEL]),
+                                     explain=bool(body.get("explain", True)))
+        return {**r, "entity_earlier_transactions": int(len(hist)), "labels_used": getattr(scorer, "labels_used", None),
+                "appended_to_history": False, "disclaimer": DISCLAIMER}
+
+    def feedback(self, body: dict) -> dict:
+        import time
+        import uuid
+        cs = self.world.ctx.case_store
+        tid = int(body["transaction_id"])
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        scorer = getattr(self.world.ctx, "scorer", None)
+        case_id = f"fb-{tid}-{time.strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:6]}"
+        cs.save_draft({"case_id": case_id, "created_at": now, "transaction_id": tid, "request": "analyst feedback",
+                       "request_type": "feedback", "path": "feedback", "model_version": getattr(scorer, "model_version", None),
+                       "report": {"note": body.get("note", "")}})
+        try:
+            rec = cs.record_decision(case_id, body["decision"], body["analyst"], body.get("note", ""))
+        except ValueError as e:
+            raise ApiError(400, "invalid_decision", str(e)) from None
+        return {**rec, "transaction_id": tid, "model_version": getattr(scorer, "model_version", None),
+                "label_policy": ("kept apart from ground-truth labels; label-history models count confirmed_fraud as fraud and "
+                                 "false_positive as not fraud for transactions without ground truth, once at least 30 days old"),
+                "message": "Decision recorded. It is an analyst decision, not a ground-truth label."}
 
     # ------------------------------------------------------------------ challenger (read-only; the champion serves)
     def get_challenger(self) -> dict:

@@ -213,23 +213,15 @@
    ],
    "gate": {
     "passed": true,
-    "created": "2026-12-15 20:27:40",
+    "created": "2026-12-15 21:09:47",
     "manual_checks_open": [
      "M1"
     ],
     "manual_checks": {
      "M1": "the 30-day label delay holds in operations (manual: chargeback and confirmation lead times)"
     },
-    "decision": "automated gates passed; promotion still needs the manual check attested by a named person and an online serving path for label-history features",
-    "report": "reports/challenger/label_history_30d/gate_report.json",
-    "attestations": [
-     {
-      "check": "M1",
-      "by": "Full Name, Role",
-      "evidence": "reference to their written confirmation",
-      "at": "2026-12-15 20:12:03"
-     }
-    ]
+    "decision": "automated gates passed; promotion still needs the manual check attested by a named person (python -m finguard.registry attest ...) and a named approver",
+    "report": "reports/challenger/label_history_30d/gate_report.json"
    },
    "environment": {
     "python": "3.14.6",
@@ -249,6 +241,25 @@
    },
    "mlflow": {
     "status": "not registered: this scorer needs the label-history features at scoring time (finguard.batch), which the MLflow pyfunc wrapper of the champion does not compute"
+   },
+   "serving": {
+    "online": true,
+    "batch": true,
+    "evidence": {
+     "check": "G10 online path = training features",
+     "rows": 500,
+     "max_abs_raw_difference": 0.0,
+     "seed": 0,
+     "ms_per_transaction": 313.6,
+     "labels_used_last": {
+      "ground_truth_labels": 0,
+      "ground_truth_frauds": 0,
+      "analyst_labels_used": 0,
+      "analyst_confirmed_fraud_used": 0,
+      "delay_days": 30
+     }
+    },
+    "at": "2026-12-15 21:09:30"
    }
   }
  ],
@@ -337,6 +348,26 @@
    "model_id": "lgbm_label_history_30d-v1",
    "passed": true,
    "at": "2026-12-15 20:27:40"
+  },
+  {
+   "event": "revoke_attestation",
+   "model_id": "lgbm_label_history_30d-v1",
+   "check": "M1",
+   "by": "data scientist",
+   "reason": "placeholder attestation; no written confirmation from operations",
+   "at": "2026-12-15 21:05:59"
+  },
+  {
+   "event": "serving",
+   "model_id": "lgbm_label_history_30d-v1",
+   "online": true,
+   "at": "2026-12-15 21:09:30"
+  },
+  {
+   "event": "gate",
+   "model_id": "lgbm_label_history_30d-v1",
+   "passed": true,
+   "at": "2026-12-15 21:09:47"
   }
  ]
 }

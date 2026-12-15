@@ -160,3 +160,67 @@ def test_promotion_needs_attested_manual_checks_and_an_online_path_and_can_roll_
     assert reg["aliases"]["champion"] == "lgbm_numeric-v1" and reg["history"][-1]["event"] == "rollback"
     with pytest.raises(RuntimeError, match="nothing to roll back"):
         registry.rollback("champion", "approver")
+
+
+def test_served_bundle_follows_the_champion_alias_and_rollback(reg_file, tmp_path, monkeypatch):
+    from finguard.serving import scorer as S
+    monkeypatch.setattr(registry, "_environment", lambda: None)
+    monkeypatch.setattr(registry, "_mlflow_alias", lambda *a, **k: None)
+    assert S.served_bundle() == S.ART / "model_bundle.pkl"                       # champion lgbm_numeric-v1: the Phase 2 bundle
+    e = registry.register_package(_package(tmp_path), "lgbm_label_history_30d")
+    registry.record_gate(e["model_id"], {"passed": True, "manual_checks_open": ["M1"]})
+    registry.attest(e["model_id"], "M1", "operations lead", "ticket OPS-1")
+    registry.set_serving(e["model_id"], True, {"check": "G10", "max_abs_raw_difference": 0.0})
+    registry.promote(e["model_id"], "champion", "approver")
+    assert S.served_bundle() == tmp_path / "artifacts" / "challengers" / "label_history_30d" / "bundle.pkl"
+    assert S.served_bundle(tmp_path / "elsewhere") == tmp_path / "elsewhere" / "model_bundle.pkl"   # explicit dirs unchanged
+    registry.rollback("champion", "approver")
+    assert S.served_bundle() == S.ART / "model_bundle.pkl"
+
+
+def test_revoke_reopens_a_manual_check_and_serving_flag_decides_batch_only(reg_file, tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, "_environment", lambda: None)
+    e = registry.register_package(_package(tmp_path), "lgbm_label_history_30d")
+    registry.record_gate(e["model_id"], {"passed": True, "manual_checks_open": ["M1"]})
+    registry.attest(e["model_id"], "M1", "Full Name, Role", "reference to their written confirmation")
+    entry = registry.revoke(e["model_id"], "M1", "data scientist", "placeholder text, no confirmation from operations")
+    assert registry.open_manual_checks(entry) == ["M1"]
+    assert [h["event"] for h in registry.load()["history"]][-2:] == ["attest", "revoke_attestation"]
+    with pytest.raises(ValueError):
+        registry.revoke(e["model_id"], "M1", "x", "again")
+    assert registry.batch_only(registry.load()["models"][1])                      # registered as batch-only
+    registry.set_serving(e["model_id"], True, {"check": "G10"})
+    assert not registry.batch_only(registry.load()["models"][1])
+    legacy = {"features": {"label_delay_days": 30}}                                 # entries registered before the flag
+    assert registry.batch_only(legacy) and not registry.batch_only(legacy | {"serving": {"online": True}})
+
+
+def test_score_endpoint_uses_the_history_store_and_never_appends(tmp_path, monkeypatch):
+    from finguard.api.service import ApiError, Service
+    seen = {}
+
+    class Hist:
+        manifest = {"time_origin_seconds": 0.0}
+
+        def row_frame(self, fields):
+            if fields.get("TransactionAmt", 1) <= 0:
+                raise ValueError("TransactionAmt must be positive")
+            return pd.DataFrame([{config.KEY: fields["TransactionID"], config.TIME: fields["TransactionDT"]}])
+
+        def rows_for(self, row):
+            return pd.DataFrame([{config.KEY: 1, config.TIME: 0.0, batch.LABEL: 1}])
+
+    class Sc:
+        labels_used = {"ground_truth_labels": 1}
+
+        def score_transaction(self, row, history, explain=True):
+            seen["history_cols"] = list(history.columns)
+            return {"score": 42.0, "band": "High", "model_version": "m", "reasons": []}
+
+    svc = SimpleNamespace(world=SimpleNamespace(ctx=SimpleNamespace(scorer=Sc())), _online=Hist())
+    r = Service.score(svc, {"transaction": {"TransactionID": 3663549, "TransactionDT": 18403224.0, "TransactionAmt": 31.95}})
+    assert r["score"] == 42.0 and r["appended_to_history"] is False and r["entity_earlier_transactions"] == 1
+    assert batch.LABEL in seen["history_cols"]                                       # labels reach the scorer
+    with pytest.raises(ApiError) as e:
+        Service.score(svc, {"transaction": {"TransactionID": 1, "TransactionDT": 1.0, "TransactionAmt": -5}})
+    assert e.value.status == 400

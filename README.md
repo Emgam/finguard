@@ -456,7 +456,8 @@ python -m finguard.experiments report
 python -m finguard.challenger package label_history_30d        # artifacts/challengers/label_history_30d/: model, bundle, manifest
 python -m finguard.challenger register --requested-by "ROLE"   # registry entry + alias "challenger"
 python -m finguard.batch init-history                          # once: label history store from the labelled period
-python -m finguard.challenger verify                           # served features = trained features (test month)
+python -m finguard.challenger verify                           # batch path: served features = trained features (test month)
+python -m finguard.challenger enable-online                    # online path (the API's scorer), 500 transactions one at a time
 python -m finguard.challenger shadow --transactions data/raw/test_transaction.csv --identity data/raw/test_identity.csv
 python -m finguard.challenger gate                             # -> reports/challenger/label_history_30d/gate_report.json
 ```
@@ -471,6 +472,21 @@ than the scored one are used. Shadow scoring never appends to the history. The A
 still scored by the champion. MLflow does not register it: the champion's pyfunc wrapper cannot compute
 label-history features.
 
+**Online serving.** The API's scorer serves whichever bundle the registry's champion points to: a packaged
+model's own `bundle_file`, otherwise `artifacts/phase2/model_bundle.pkl`. Promotion and rollback therefore switch
+the served model on the next API start without writing any bundle. For a label-history model the scorer computes
+the four label inputs online with the same policy as `finguard.batch` (`enable-online` checks that 500 test-month
+transactions scored one at a time reproduce the training predictions exactly, and records `serving.online` in the
+registry; until then promotion refuses it). Two endpoints serve new data:
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/score` | scores one transaction (Kaggle fields; TransactionID, TransactionDT, TransactionAmt required) with the served champion; entity and label history come from the history store (`python -m finguard.batch init-history`); the request is not appended |
+| `POST /api/feedback` | records an analyst decision (`confirmed_fraud`, `false_positive`, `inconclusive`) on any transaction, including later ones, as a feedback case in the case store; kept apart from ground-truth labels |
+
+A placeholder attestation is withdrawn with `python -m finguard.registry revoke MODEL_ID --check M1 --by NAME
+--reason TEXT`; the attest and revoke events stay in the history.
+
 Gates (thresholds fixed in `finguard.challenger.GATES` before the run; measured 2026-12-15 in the sandbox):
 
 | Gate | Check | Result |
@@ -484,6 +500,7 @@ Gates (thresholds fixed in `finguard.challenger.GATES` before the run; measured 
 | G7 | test High share within 0.5-2% | pass: 0.93% |
 | G8 | prediction latency not above the champion's | pass: 609 vs 4,364 ms per 10,000 rows |
 | G9 | shadow run on the later unlabelled file: High share within 0.25-4% | pass: 0.80% vs 1.02% on 506,691 rows; same band 97.2% |
+| G10 | online path (the API's scorer, one transaction at a time) = training features | pass: max raw difference 0 over 500 transactions, 183 ms each |
 | M1 | confirmed fraud reaches the system within 30 days (operations) | **open**: needs the operations team |
 
 Promotion is a separate step that needs the open check and a named approver

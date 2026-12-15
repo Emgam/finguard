@@ -1,7 +1,7 @@
 {
  "challenger": "lgbm_label_history_30d-v1",
  "champion": "lgbm_numeric-v1",
- "created": "2026-12-15 20:27:40",
+ "created": "2026-12-15 21:09:47",
  "thresholds": {
   "serving_max_abs_raw_difference": 1e-09,
   "min_valid_gain": 0.005,
@@ -76,6 +76,12 @@
    "detail": "0.80% vs champion 1.02% on 506,691 rows (days 212-394); Spearman 0.728; same band 97.2%"
   },
   {
+   "gate": "G10",
+   "check": "online path (one transaction at a time, the API's scorer) = training features",
+   "passed": true,
+   "detail": "max |raw difference| 0 over 500 transactions, 313.6 ms each"
+  },
+  {
    "gate": "M1",
    "check": "the 30-day label delay holds in operations (manual: chargeback and confirmation lead times)",
    "passed": null,
@@ -89,7 +95,7 @@
  "manual_checks": {
   "M1": "the 30-day label delay holds in operations (manual: chargeback and confirmation lead times)"
  },
- "decision": "automated gates passed; promotion still needs the manual check attested by a named person and an online serving path for label-history features",
+ "decision": "automated gates passed; promotion still needs the manual check attested by a named person (python -m finguard.registry attest ...) and a named approver",
  "caveats": [
   "The gain rests on confirmed fraud reaching the system within 30 days of a transaction (chargebacks, analyst confirmation). With a 60-day delay the measured test gain halves (+0.032 instead of +0.067 PR-AUC).",
   "Most of the gain is on entities with labelled history; on an entity's first-ever transaction it is +0.013 [+0.001, +0.026]. The model relies more on entity history than the champion does.",

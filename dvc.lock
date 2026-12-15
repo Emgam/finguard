@@ -832,8 +832,8 @@ stages:
       nfiles: 38
     - path: src/finguard/serving
       hash: md5
-      md5: 99497217f8ec72086af1598ef2a9cbb1.dir
-      size: 40202
+      md5: 8833cc4f3d5dab16eb77d7870a54d6c0.dir
+      size: 51714
       nfiles: 6
     outs:
     - path: reports/tables/phase4_agent_cases_scripted.csv

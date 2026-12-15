@@ -2,7 +2,8 @@
 
     python -m finguard.challenger package label_history_30d          # bundle from the experiment run (validation only)
     python -m finguard.challenger register --requested-by "ROLE"     # registry entry + alias "challenger"
-    python -m finguard.challenger verify                             # serving path == the experiment's saved test predictions
+    python -m finguard.challenger verify                             # batch path == the experiment's saved test predictions
+    python -m finguard.challenger enable-online                      # online path (the API's scorer) == them too -> serving.online
     python -m finguard.challenger shadow --transactions data/raw/test_transaction.csv --identity data/raw/test_identity.csv
     python -m finguard.challenger gate                               # promotion gates vs the champion -> report; promotes nothing
 
@@ -12,7 +13,8 @@ copy of the experiment's model file, a bundle with the champion's fitted feature
 isotonic calibrator and bands fitted on its validation-month scores, and a manifest with the run ID,
 configuration, feature definition, metrics and caveats. Scoring it needs labels (``finguard.batch``:
 ground truth of the labelled period, analyst decisions for later transactions), so the champion's online
-path and MLflow wrapper do not serve it: it is scored in batch, as a shadow of the champion.
+MLflow wrapper does not serve it. The API's scorer computes the label history online too (from the entity's
+earlier transactions and the case store); ``enable-online`` verifies that and records it in the registry.
 
 Promotion is not done here. A passing gate report is a precondition; ``python -m finguard.registry
 promote MODEL_ID --alias champion --approved-by NAME`` is the separate, explicit step.
@@ -187,6 +189,45 @@ def verify(name: str = DEFAULT) -> dict:
             "bands": res["band"].value_counts().to_dict(), "high_share": float((res["band"] == "High").mean())}
 
 
+# --------------------------------------------------------------------------- online path (one transaction at a time)
+def verify_online(name: str = DEFAULT, n: int = 500, seed: int = 0) -> dict:
+    """``n`` test-month transactions scored one at a time through the scorer the API uses
+    (``Scorer.score_transaction`` with the entity's earlier labelled transactions from the entity store),
+    compared with the experiment's saved test predictions. Equal raw scores mean the online path builds
+    the training features, label history included."""
+    from finguard.serving.entity_store import EntityStore
+    from finguard.serving.scorer import Scorer
+    man = _manifest(name)
+    sc = Scorer(bundle_path=package_dir(name) / "bundle.pkl")
+    store = EntityStore.from_interim()
+    with np.load(X.EXP_DIR / man["experiment_run"] / "preds.npz") as z:
+        idx, saved = z["test_idx"], z["test_raw"]
+    pick = np.sort(np.random.RandomState(seed).choice(len(idx), min(n, len(idx)), replace=False))
+    captured: dict = {}
+    orig = sc.score_features
+
+    def capture(feats):
+        out = orig(feats)
+        captured["raw"] = float(out["raw_score"].iloc[0])
+        return out
+    sc.score_features = capture
+    diffs, t0 = [], time.time()
+    for i in pick:
+        row = store.table.iloc[[int(idx[i])]]
+        sc.score_transaction(row, store.history(row), explain=False)
+        diffs.append(abs(captured["raw"] - float(saved[i])))
+    return {"rows": int(len(pick)), "max_abs_raw_difference": float(max(diffs)), "seed": seed,
+            "ms_per_transaction": round(1000 * (time.time() - t0) / len(pick), 1), "labels_used_last": sc.labels_used}
+
+
+def enable_online(name: str = DEFAULT, n: int = 500) -> dict:
+    """Mark the challenger servable online once its online path reproduces the training features (G10)."""
+    v = verify_online(name, n)
+    ok = v["max_abs_raw_difference"] <= GATES["serving_max_abs_raw_difference"]
+    registry.set_serving(_entry(name)["model_id"], ok, {"check": "G10 online path = training features", **v})
+    return {"online": ok, **v}
+
+
 # --------------------------------------------------------------------------- shadow scoring (unlabelled batch)
 def shadow(transactions: Path, identity: Path | None, name: str = DEFAULT, chunk: int = 100_000) -> dict:
     """Champion and challenger on the same batch, same history, no history update, no labels of the batch.
@@ -294,6 +335,12 @@ def gate(name: str = DEFAULT, verify_result: dict | None = None) -> dict:
               f"{share:.2%} vs champion {sh['champion']['band_share']['High']:.2%} on {sh['rows']:,} rows "
               f"(days {sh['days'][0]}-{sh['days'][1]}); Spearman {sh['spearman_probability']:.3f}; "
               f"same band {sh['band_agreement']['share_same_band']:.1%}")
+    serving = entry.get("serving") or {}
+    ev10 = serving.get("evidence") or {}
+    check("G10", "online path (one transaction at a time, the API's scorer) = training features",
+          bool(serving.get("online")) and ev10.get("max_abs_raw_difference", 1) <= g["serving_max_abs_raw_difference"],
+          f"max |raw difference| {ev10['max_abs_raw_difference']:.3g} over {ev10['rows']} transactions, "
+          f"{ev10['ms_per_transaction']} ms each" if ev10 else "not verified: python -m finguard.challenger enable-online")
     check("M1", "the 30-day label delay holds in operations (manual: chargeback and confirmation lead times)", None,
           "not checkable from the data; needs the operations team's confirmation")
     automated = [c for c in checks if c["passed"] is not None]
@@ -303,7 +350,7 @@ def gate(name: str = DEFAULT, verify_result: dict | None = None) -> dict:
               "manual_checks_open": [c["gate"] for c in checks if c["passed"] is None],
               "manual_checks": {c["gate"]: c["check"] for c in checks if c["passed"] is None},
               "decision": ("automated gates passed; promotion still needs the manual check attested by a named person "
-                           "and an online serving path for label-history features") if all(c["passed"] for c in automated)
+                           "(python -m finguard.registry attest ...) and a named approver") if all(c["passed"] for c in automated)
                           else "automated gates failed: stays challenger",
               "caveats": CAVEATS, "champion_untouched": True}
     out = REPORT_ROOT / name
@@ -325,6 +372,8 @@ def main() -> None:
     r.add_argument("--name", default=DEFAULT, choices=list(DELAY))
     r.add_argument("--requested-by", required=True)
     sub.add_parser("verify")
+    o = sub.add_parser("enable-online")
+    o.add_argument("--n", type=int, default=500)
     s = sub.add_parser("shadow")
     s.add_argument("--transactions", type=Path, required=True)
     s.add_argument("--identity", type=Path, default=None)
@@ -341,6 +390,10 @@ def main() -> None:
         v = verify()
         print(json.dumps(v, indent=1, default=str))
         raise SystemExit(0 if v["max_abs_raw_difference"] <= GATES["serving_max_abs_raw_difference"] else 1)
+    elif a.cmd == "enable-online":
+        r = enable_online(n=a.n)
+        print(json.dumps(r, indent=1, default=str))
+        raise SystemExit(0 if r["online"] else 1)
     elif a.cmd == "shadow":
         print(json.dumps(shadow(a.transactions, a.identity), indent=1, default=str))
     elif a.cmd == "gate":

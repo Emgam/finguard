@@ -17,6 +17,7 @@ sets the same alias there, with the approver as a version tag. The store default
     python -m finguard.registry promote MODEL_ID --alias champion --approved-by "Full Name"
     python -m finguard.registry attest MODEL_ID --check M1 --by "Name, role" --evidence "reference"
     python -m finguard.registry rollback --alias champion --approved-by "Full Name"
+    python -m finguard.registry revoke MODEL_ID --check M1 --by "Name, role" --reason "why"
     python -m finguard.registry show
 
 Promotion to champion also refuses a model with open manual gate checks (until a named person attests
@@ -160,9 +161,44 @@ def open_manual_checks(entry: dict) -> list[str]:
 
 
 def batch_only(entry: dict) -> bool:
-    """True for a model the online scorer cannot serve (it needs label-history features, finguard.batch)."""
+    """True for a model the online scorer cannot serve yet. A label-history model counts as batch-only until
+    its online path has been verified (``python -m finguard.challenger enable-online`` sets serving.online)."""
     serving = entry.get("serving") or {}
-    return serving.get("online") is False or bool((entry.get("features") or {}).get("label_delay_days"))
+    if "online" in serving:
+        return not serving["online"]
+    return bool((entry.get("features") or {}).get("label_delay_days"))
+
+
+def set_serving(model_id: str, online: bool, evidence: dict) -> dict:
+    """Record whether the online scorer can serve a model, with the check that showed it."""
+    reg = load()
+    entry = next((m for m in reg["models"] if m["model_id"] == model_id), None)
+    if entry is None:
+        raise KeyError(model_id)
+    entry["serving"] = {"online": bool(online), "batch": True, "evidence": evidence, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    reg["history"].append({"event": "serving", "model_id": model_id, "online": bool(online), "at": entry["serving"]["at"]})
+    save(reg)
+    return entry
+
+
+def revoke(model_id: str, check: str, by: str, reason: str) -> dict:
+    """Withdraw an attestation (e.g. one recorded with placeholder text). The attest and revoke events stay in the history."""
+    if not by or not by.strip() or not reason or not reason.strip():
+        raise ValueError("a revocation needs the person and the reason")
+    reg = load()
+    entry = next((m for m in reg["models"] if m["model_id"] == model_id), None)
+    if entry is None:
+        raise KeyError(model_id)
+    gate = entry.get("gate") or {}
+    before = gate.get("attestations", [])
+    gate["attestations"] = [a for a in before if a["check"] != check]
+    if len(gate["attestations"]) == len(before):
+        raise ValueError(f"{model_id} has no attestation of {check}")
+    entry["gate"] = gate
+    reg["history"].append({"event": "revoke_attestation", "model_id": model_id, "check": check, "by": by.strip(),
+                           "reason": reason.strip(), "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    save(reg)
+    return entry
 
 
 def attest(model_id: str, check: str, by: str, evidence: str) -> dict:
@@ -264,6 +300,8 @@ def main() -> None:
     t = sub.add_parser("attest"); t.add_argument("model_id"); t.add_argument("--check", required=True)
     t.add_argument("--by", required=True); t.add_argument("--evidence", required=True)
     b = sub.add_parser("rollback"); b.add_argument("--alias", default="champion"); b.add_argument("--approved-by", required=True)
+    v = sub.add_parser("revoke"); v.add_argument("model_id"); v.add_argument("--check", required=True)
+    v.add_argument("--by", required=True); v.add_argument("--reason", required=True)
     sub.add_parser("show")
     a = ap.parse_args()
     if a.cmd == "register":
@@ -273,6 +311,9 @@ def main() -> None:
     elif a.cmd == "attest":
         e = attest(a.model_id, a.check, a.by, a.evidence)
         print(f"{a.check} attested for {a.model_id}; still open: {open_manual_checks(e) or 'none'}")
+    elif a.cmd == "revoke":
+        e = revoke(a.model_id, a.check, a.by, a.reason)
+        print(f"{a.check} attestation withdrawn for {a.model_id}; open: {open_manual_checks(e) or 'none'}")
     elif a.cmd == "rollback":
         print(json.dumps(rollback(a.alias, a.approved_by)["aliases"], indent=1))
     else:

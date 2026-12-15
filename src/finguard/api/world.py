@@ -83,10 +83,11 @@ class RealWorld:
         from finguard.models import dataset
         from finguard.models.calibration import display_probability
         scorer = ctx.scorer
-        name = scorer.model_path.parent.name                     # e.g. lgbm_numeric
-        fs = dataset.load("main", name.split("_", 1)[1])
+        name = scorer.model_path.parent.name                     # e.g. lgbm_numeric, or a promoted challenger's package
+        fs = dataset.load("main", getattr(scorer, "codes_as", None) or name.split("_", 1)[1])
         ids = np.asarray(fs.transaction_id)[np.asarray(fs.masks["test"])]
-        raw = np.asarray(phase2.load_preds(name)["test_raw"], dtype="float64")
+        preds = scorer.test_predictions() if hasattr(scorer, "test_predictions") else phase2.load_preds(name)
+        raw = np.asarray(preds["test_raw"], dtype="float64")
         if len(raw) != len(ids):
             raise RuntimeError(f"{name}: {len(raw)} test predictions for {len(ids)} test transactions; rerun Phase 2")
         p = scorer.iso.predict(raw)
