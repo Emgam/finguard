@@ -213,7 +213,7 @@
    ],
    "gate": {
     "passed": true,
-    "created": "2026-12-15 20:14:46",
+    "created": "2026-12-15 20:27:40",
     "manual_checks_open": [
      "M1"
     ],
@@ -331,6 +331,12 @@
    "model_id": "lgbm_label_history_30d-v1",
    "passed": true,
    "at": "2026-12-15 20:14:46"
+  },
+  {
+   "event": "gate",
+   "model_id": "lgbm_label_history_30d-v1",
+   "passed": true,
+   "at": "2026-12-15 20:27:40"
   }
  ]
 }
