@@ -213,7 +213,7 @@
    ],
    "gate": {
     "passed": true,
-    "created": "2026-12-15 20:14:46",
+    "created": "2026-12-15 20:26:16",
     "manual_checks_open": [
      "M1"
     ],
@@ -228,6 +228,12 @@
       "by": "Full Name, Role",
       "evidence": "reference to their written confirmation",
       "at": "2026-12-15 20:12:03"
+     },
+     {
+      "check": "M1",
+      "by": "Emna Gammoudi, Data Scientist",
+      "evidence": "ops email <date> from <name>: confirmations within 30 days",
+      "at": "2026-12-15 20:25:53"
      }
     ]
    },
@@ -331,6 +337,25 @@
    "model_id": "lgbm_label_history_30d-v1",
    "passed": true,
    "at": "2026-12-15 20:14:46"
+  },
+  {
+   "event": "gate",
+   "model_id": "lgbm_label_history_30d-v1",
+   "passed": true,
+   "at": "2026-12-15 20:22:46"
+  },
+  {
+   "event": "attest",
+   "model_id": "lgbm_label_history_30d-v1",
+   "check": "M1",
+   "by": "Emna Gammoudi, Data Scientist",
+   "at": "2026-12-15 20:25:53"
+  },
+  {
+   "event": "gate",
+   "model_id": "lgbm_label_history_30d-v1",
+   "passed": true,
+   "at": "2026-12-15 20:26:16"
   }
  ]
 }
