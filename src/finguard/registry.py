@@ -85,6 +85,66 @@ def register(name: str = "lgbm_numeric", gate_report: dict | None = None) -> dic
     return entry
 
 
+def register_package(package_dir: Path, name: str) -> dict:
+    """Register a model packaged outside artifacts/phase2 (a challenger: ``finguard.challenger``).
+
+    Same fields as ``register`` plus the bundle, the experiment run, the feature definition and the
+    caveats from the package manifest. No alias is set and the champion is not touched."""
+    package_dir = Path(package_dir)
+    man = json.loads((package_dir / "manifest.json").read_text(encoding="utf-8"))
+    model_file = package_dir / "model.txt"
+    reg = load()
+    sha = _sha(model_file)
+    existing = next((m for m in reg["models"] if m["model_sha256"] == sha), None)
+    if existing:
+        return existing
+    n = sum(1 for m in reg["models"] if m.get("name") == name) + 1
+    entry = {"model_id": f"{name}-v{n}", "name": name, "registered": time.strftime("%Y-%m-%d %H:%M:%S"),
+             "model_file": str(model_file.relative_to(config.ROOT)), "model_sha256": sha,
+             "bundle_file": str((package_dir / "bundle.pkl").relative_to(config.ROOT)), "bundle_sha256": _sha(package_dir / "bundle.pkl"),
+             "data_manifest_sha256": _sha(config.INTERIM_DIR / "manifest.json"), "code": code_fingerprint(),
+             "params": man.get("params"), "best_iteration": man.get("best_iteration"), "metrics": man.get("metrics"),
+             "experiment_run": man.get("experiment_run"), "features": man.get("features"), "caveats": man.get("caveats"),
+             "gate": None, "environment": _environment(),
+             "mlflow": {"status": "not registered: this scorer needs the label-history features at scoring time "
+                                  "(finguard.batch), which the MLflow pyfunc wrapper of the champion does not compute"}}
+    reg["models"].append(entry)
+    reg["history"].append({"event": "register", "model_id": entry["model_id"], "at": entry["registered"]})
+    save(reg)
+    return entry
+
+
+def set_challenger(model_id: str, requested_by: str) -> dict:
+    """Point the ``challenger`` alias at a registered model. No gate is needed to be a challenger (that is
+    what the gates are run on); the champion alias is never changed here."""
+    if not requested_by or not requested_by.strip():
+        raise ValueError("naming a challenger needs the name or role of the person who asks for it")
+    reg = load()
+    if not any(m["model_id"] == model_id for m in reg["models"]):
+        raise KeyError(model_id)
+    if reg["aliases"].get("champion") == model_id:
+        raise ValueError(f"{model_id} is the champion")
+    previous = reg["aliases"].get("challenger")
+    reg["aliases"]["challenger"] = model_id
+    reg["history"].append({"event": "challenger", "alias": "challenger", "model_id": model_id, "previous": previous,
+                           "requested_by": requested_by.strip(), "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    save(reg)
+    return reg
+
+
+def record_gate(model_id: str, gate_report: dict) -> dict:
+    """Attach a gate report to a registered model (its own entry only)."""
+    reg = load()
+    entry = next((m for m in reg["models"] if m["model_id"] == model_id), None)
+    if entry is None:
+        raise KeyError(model_id)
+    entry["gate"] = gate_report
+    reg["history"].append({"event": "gate", "model_id": model_id, "passed": bool(gate_report.get("passed")),
+                           "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    save(reg)
+    return entry
+
+
 def promote(model_id: str, alias: str, approved_by: str) -> dict:
     if not approved_by or not approved_by.strip():
         raise ValueError("promotion needs the name of the person who approves it")

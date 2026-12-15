@@ -444,6 +444,56 @@ transactions without an identity record (0.351 -> 0.500). It also makes the mode
 history; for an entity's first transaction the change is +0.013 [+0.001, +0.026]. Not yet done: the batch
 scorer and the API do not compute these features, so the experiment is a challenger, not the served model.
 
+## Challenger: `lgbm_label_history_30d` (registered, not served)
+
+The Phase B experiment `label_history_30d` is the registered **challenger**; the champion
+`lgbm_numeric-v1` keeps serving and its files and alias are never touched by these steps.
+
+```bash
+python -m finguard.experiments run label_history_30d          # if there is no finished run yet
+python -m finguard.experiments evaluate improvement            # evaluation.json used by the gates
+python -m finguard.experiments report
+python -m finguard.challenger package label_history_30d        # artifacts/challengers/label_history_30d/: model, bundle, manifest
+python -m finguard.challenger register --requested-by "ROLE"   # registry entry + alias "challenger"
+python -m finguard.batch init-history                          # once: label history store from the labelled period
+python -m finguard.challenger verify                           # served features = trained features (test month)
+python -m finguard.challenger shadow --transactions data/raw/test_transaction.csv --identity data/raw/test_identity.csv
+python -m finguard.challenger gate                             # -> reports/challenger/label_history_30d/gate_report.json
+```
+
+How it is scored: `finguard.batch` computes its four label-history features from the history store plus
+the batch. A transaction counts as fraud once fraud is confirmed: the ground-truth label of the labelled
+period, or, for a later transaction, an analyst's latest `confirmed_fraud` decision in the case store
+(`false_positive` counts as not fraud, `inconclusive` as nothing); only transactions at least 30 days older
+than the scored one are used. Shadow scoring never appends to the history. The API exposes it read-only:
+`GET /api/challenger` (registry entry, gate report, latest shadow run) and
+`GET /api/challenger/transactions/{id}` (both models' scores from the shadow run); every request is
+still scored by the champion. MLflow does not register it: the champion's pyfunc wrapper cannot compute
+label-history features.
+
+Gates (thresholds fixed in `finguard.challenger.GATES` before the run; measured 2026-12-15 in the sandbox):
+
+| Gate | Check | Result |
+| --- | --- | --- |
+| G1 | package files match manifest and registry | pass |
+| G2 | served features = trained features: test month through the batch path vs the experiment's predictions | pass: max raw difference 0 over 85,430 rows |
+| G3 | selection rule on the validation month | pass: 0.7049 (+0.0457); never seen in training 0.4113 (+0.0022) |
+| G4 | test PR-AUC better than the champion (paired, entity blocks) | pass: +0.0670 [+0.0517, +0.0854] |
+| G5 | no entity-status or identity group with >= 100 frauds significantly worse | pass: 7 groups |
+| G6 | test calibration: ECE <= 0.01, Brier not above the champion's | pass: ECE 0.0034 (0.0041), Brier 0.0187 (0.0208) |
+| G7 | test High share within 0.5-2% | pass: 0.93% |
+| G8 | prediction latency not above the champion's | pass: 609 vs 4,364 ms per 10,000 rows |
+| G9 | shadow run on the later unlabelled file: High share within 0.25-4% | pass: 0.80% vs 1.02% on 506,691 rows; same band 97.2% |
+| M1 | confirmed fraud reaches the system within 30 days (operations) | **open**: needs the operations team |
+
+Promotion is a separate step that needs the open check and a named approver
+(`python -m finguard.registry promote lgbm_label_history_30d-v1 --alias champion --approved-by NAME`);
+it was not run. Caveats, also in the package manifest and the registry entry: the gain rests on the 30-day
+label delay (with 60 days it halves to +0.032); most of it is on entities with labelled history (first-ever
+transaction +0.013 [+0.001, +0.026]); without label feedback after day 181 the features go stale on later
+data, and the shadow run compares scores, not performance. The baseline check accepts the new registry
+entries ("appended") because the champion's entry and alias are unchanged.
+
 ## Quick start (step by step)
 
 ```bash

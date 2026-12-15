@@ -131,10 +131,119 @@
    "mlflow": {
     "status": "skipped (MLFLOW_TRACKING_URI not set)"
    }
+  },
+  {
+   "model_id": "lgbm_label_history_30d-v1",
+   "name": "lgbm_label_history_30d",
+   "registered": "2026-12-15 19:36:01",
+   "model_file": "artifacts\\challengers\\label_history_30d\\model.txt",
+   "model_sha256": "18a6899b15cd1ff62c0cd88b596813d50927b16b254bace0d14214e2671c32f7",
+   "bundle_file": "artifacts\\challengers\\label_history_30d\\bundle.pkl",
+   "bundle_sha256": "1ddac2d37474f004e650f3f15ffa7c6b23240adcfa385f26df382ca67ea358b3",
+   "data_manifest_sha256": "346633fb0ff1f3bb1db973c035f5893850233ad5ec37d5e8aeb5654dd9cd64c4",
+   "code": "git:735834629d56+dirty",
+   "params": {
+    "objective": "binary",
+    "learning_rate": 0.05,
+    "num_leaves": 127,
+    "min_data_in_leaf": 100,
+    "feature_fraction": 0.5,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "lambda_l2": 1.0,
+    "max_bin": 255,
+    "cat_smooth": 10.0,
+    "cat_l2": 10.0,
+    "min_data_per_group": 100,
+    "max_cat_threshold": 32,
+    "metric": "average_precision",
+    "deterministic": true,
+    "force_row_wise": true,
+    "num_threads": 2,
+    "verbose": -1
+   },
+   "best_iteration": 505,
+   "metrics": {
+    "valid": {
+     "n": 87551,
+     "frauds": 2948,
+     "prevalence": 0.03367180272069994,
+     "pr_auc": 0.7048757178694801,
+     "roc_auc": 0.9510919553696167,
+     "precision@1%": 0.9657534246575342,
+     "recall@1%": 0.28697421981004073,
+     "precision@5%": 0.4819552306989493,
+     "recall@5%": 0.7157394843962008,
+     "precision@10%": 0.27892632781267845,
+     "recall@10%": 0.8283582089552238
+    },
+    "test": {
+     "n": 85430,
+     "frauds": 2994,
+     "prevalence": 0.03504623668500527,
+     "pr_auc": 0.6475000761575685,
+     "roc_auc": 0.9337859935504957,
+     "precision@1%": 0.9508196721311475,
+     "recall@1%": 0.2712090848363393,
+     "precision@5%": 0.4648876404494382,
+     "recall@5%": 0.6633266533066132,
+     "precision@10%": 0.2687580475242889,
+     "recall@10%": 0.7668670674682698
+    }
+   },
+   "experiment_run": "label_history_30d-20261215T183755-47ac7936",
+   "features": {
+    "n": 477,
+    "columns_sha256": "2a39cfc88e8e5342bd472b7198a581b2ea85f2c52845ffc59ab9e9aedbf6fd03",
+    "added": [
+     "lab_known_txn",
+     "lab_known_fraud",
+     "lab_fraud_share",
+     "lab_days_since_fraud"
+    ],
+    "label_delay_days": 30,
+    "definition": "finguard.experiments.label_history",
+    "label_policy": "Scoring needs labels: a transaction counts as fraud for these features only once fraud is confirmed (ground truth, or an analyst's confirmed_fraud decision for later transactions); everything else at least 30 days old counts as not fraud, as in training."
+   },
+   "caveats": [
+    "The gain rests on confirmed fraud reaching the system within 30 days of a transaction (chargebacks, analyst confirmation). With a 60-day delay the measured test gain halves (+0.032 instead of +0.067 PR-AUC).",
+    "Most of the gain is on entities with labelled history; on an entity's first-ever transaction it is +0.013 [+0.001, +0.026]. The model relies more on entity history than the champion does.",
+    "Scoring needs labels: a transaction counts as fraud for these features only once fraud is confirmed (ground truth, or an analyst's confirmed_fraud decision for later transactions); everything else at least 30 days old counts as not fraud, as in training.",
+    "Without label feedback after the labelled period (day 181), the features only know fraud confirmed by then: on the later file (days 212-394) they go stale, so the test-month gain cannot be assumed there. The shadow run compares scores only; it cannot measure performance."
+   ],
+   "gate": {
+    "passed": true,
+    "created": "2026-12-15 19:39:55",
+    "manual_checks_open": [
+     "the 30-day label delay holds in operations (manual: chargeback and confirmation lead times)"
+    ],
+    "decision": "automated gates passed; promotion still needs the manual check and a named approver (python -m finguard.registry promote ...)",
+    "report": "reports/challenger/label_history_30d/gate_report.json"
+   },
+   "environment": {
+    "python": "3.14.6",
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 8,
+    "packages": {
+     "numpy": "2.5.3",
+     "pandas": "3.0.5",
+     "scikit-learn": "1.9.1",
+     "scipy": "1.18.1",
+     "lightgbm": "4.6.0",
+     "pyarrow": "25.0.1",
+     "pandera": "0.35.0"
+    },
+    "lightgbm_threads": 2
+   },
+   "mlflow": {
+    "status": "not registered: this scorer needs the label-history features at scoring time (finguard.batch), which the MLflow pyfunc wrapper of the champion does not compute"
+   }
   }
  ],
  "aliases": {
-  "champion": "lgbm_numeric-v1"
+  "champion": "lgbm_numeric-v1",
+  "challenger": "lgbm_label_history_30d-v1"
  },
  "history": [
   {
@@ -149,6 +258,25 @@
    "previous": null,
    "approved_by": "Your Name",
    "at": "2026-11-08 12:48:30"
+  },
+  {
+   "event": "register",
+   "model_id": "lgbm_label_history_30d-v1",
+   "at": "2026-12-15 19:36:01"
+  },
+  {
+   "event": "challenger",
+   "alias": "challenger",
+   "model_id": "lgbm_label_history_30d-v1",
+   "previous": null,
+   "requested_by": "your role",
+   "at": "2026-12-15 19:36:01"
+  },
+  {
+   "event": "gate",
+   "model_id": "lgbm_label_history_30d-v1",
+   "passed": true,
+   "at": "2026-12-15 19:39:55"
   }
  ]
 }

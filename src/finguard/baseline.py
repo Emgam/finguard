@@ -405,6 +405,24 @@ def create(path: Path = MANIFEST, replace: bool = False, root: Path = config.ROO
     return path
 
 
+REGISTRY_FILE = "artifacts/registry.json"
+_REG_FIELDS = ("model_file", "registered_sha256", "data_manifest_sha256", "code", "best_iteration")
+
+
+def registry_appended(old_model: dict, root: Path = config.ROOT) -> bool:
+    """True when the registry only gained entries: every model of the manifest is still there with the
+    same file, SHA-256, data, code and best iteration, and the champion alias is unchanged."""
+    if not old_model or "registry" not in old_model:
+        return False
+    cur = model_identifiers(root)
+    now = {m["model_id"]: m for m in cur["registry"]}
+    for m in old_model["registry"]:
+        c = now.get(m["model_id"])
+        if c is None or any(c.get(k) != m.get(k) for k in _REG_FIELDS):
+            return False
+    return cur["aliases"].get("champion") == old_model.get("aliases", {}).get("champion")
+
+
 def check(path: Path = MANIFEST, root: Path = config.ROOT, ids: dict | None = None) -> dict:
     """Compare what exists now with the manifest. Changed or missing protected files and different
     test-month IDs are problems; new files are listed but allowed."""
@@ -414,12 +432,16 @@ def check(path: Path = MANIFEST, root: Path = config.ROOT, ids: dict | None = No
     changed = sorted(f for f in old if f in now and now[f]["sha256"] != old[f]["sha256"])
     missing = sorted(f for f in old if f not in now)
     new = sorted(f for f in now if f not in old)
+    appended = []
+    if REGISTRY_FILE in changed and registry_appended(base.get("model", {}), root):
+        changed.remove(REGISTRY_FILE)                     # new entries only: the champion entry and alias are as recorded
+        appended.append(REGISTRY_FILE)
     cur_ids = ids if ids is not None else test_ids_from_interim()
     ids_ok = same_test_ids(cur_ids, base["test_ids"])
     git_now = git_info(root)
     return {"manifest": str(path), "baseline_commit": base.get("git", {}).get("commit"), "current_commit": git_now.get("commit"),
-            "files_checked": len(old), "unchanged": len(old) - len(changed) - len(missing), "changed": changed,
-            "missing": missing, "new": new, "test_ids_unchanged": ids_ok,
+            "files_checked": len(old), "unchanged": len(old) - len(changed) - len(missing) - len(appended), "changed": changed,
+            "missing": missing, "new": new, "appended": appended, "test_ids_unchanged": ids_ok,
             "test_ids": {"baseline": {k: base["test_ids"].get(k) for k in ("count", "first", "last", "sha256")},
                          "current": {k: cur_ids.get(k) for k in ("count", "first", "last", "sha256")}},
             "valid": not changed and not missing and ids_ok}
@@ -467,10 +489,13 @@ def main() -> None:
     elif a.cmd == "check":
         r = check(a.manifest)
         print(f"{r['files_checked']} protected files: {r['unchanged']} unchanged, {len(r['changed'])} changed, "
-              f"{len(r['missing'])} missing; {len(r['new'])} new (allowed)")
+              f"{len(r['missing'])} missing; {len(r['new'])} new (allowed)"
+              + (f"; {len(r['appended'])} appended (allowed)" if r.get("appended") else ""))
         for kind in ("changed", "missing"):
             for f in r[kind]:
                 print(f"  {kind}: {f}")
+        for f in r.get("appended", []):
+            print(f"  appended: {f} (new entries only; champion entry and alias unchanged)")
         for f in r["new"]:
             print(f"  new: {f}")
         print("test-month IDs:", "unchanged" if r["test_ids_unchanged"] else f"DIFFERENT {r['test_ids']}")

@@ -149,6 +149,12 @@ ROUTES = [
           path_params={"case_id": CASE_ID}, media_type="text/markdown"),
     Route("POST", "/api/cases/{case_id}/decision", "decide", "Record an analyst's decision on a case",
           path_params={"case_id": CASE_ID}, body=DECISION_BODY),
+    Route("GET", "/api/challenger", "get_challenger",
+          "The registered challenger: registry entry, gate report and latest shadow run (scored offline, never served)",
+          needs_ready=False),
+    Route("GET", "/api/challenger/transactions/{transaction_id}", "challenger_transaction",
+          "Champion and challenger scores of one transaction from the latest shadow run", path_params={"transaction_id": TX},
+          needs_ready=False),
 ]
 ROUTE_BY_NAME = {r.name: r for r in ROUTES}
 
@@ -418,6 +424,43 @@ class Service:
             out[tool] = item["output"]
         out["cases"] = self.world.ctx.case_store.list(transaction_id=transaction_id, limit=20)["cases"]
         return {"transaction_id": transaction_id, **out, "synthetic": self.world.synthetic, "disclaimer": DISCLAIMER}
+
+    # ------------------------------------------------------------------ challenger (read-only; the champion serves)
+    def get_challenger(self) -> dict:
+        from finguard import challenger, registry
+        reg = registry.load()
+        cid = reg["aliases"].get("challenger")
+        if cid is None:
+            raise ApiError(404, "no_challenger", "no model has the challenger alias")
+        entry = next(m for m in reg["models"] if m["model_id"] == cid)
+        name = next((k for k, v in challenger.REGISTRY_NAME.items() if v == entry["name"]), None)
+        gate_file = challenger.REPORT_ROOT / name / "gate_report.json" if name else None
+        return {"challenger": {k: entry.get(k) for k in ("model_id", "registered", "model_sha256", "experiment_run", "features",
+                                                           "metrics", "caveats")},
+                "champion": reg["aliases"].get("champion"),
+                "gate": json.loads(gate_file.read_text(encoding="utf-8")) if gate_file and gate_file.exists() else None,
+                "shadow": challenger.latest_shadow(name) if name else None,
+                "served": False, "note": "The champion scores every request; the challenger is scored offline, in shadow."}
+
+    def challenger_transaction(self, transaction_id: int) -> dict:
+        import pandas as pd
+        from finguard import challenger
+        sh = challenger.latest_shadow()
+        if sh is None:
+            raise ApiError(404, "no_shadow_run", "no shadow run yet: python -m finguard.challenger shadow ...")
+        f = challenger.REPORT_ROOT / challenger.DEFAULT / sh["run_id"] / "scores.csv.gz"
+        if getattr(self, "_shadow_cache", (None,))[0] != f:
+            self._shadow_cache = (f, pd.read_csv(f).set_index("TransactionID"))
+        tab = self._shadow_cache[1]
+        if transaction_id not in tab.index:
+            raise ApiError(404, "unknown_transaction", f"{transaction_id} is not in shadow run {sh['run_id']}")
+        row = tab.loc[transaction_id]
+        return {"transaction_id": transaction_id, "shadow_run": sh["run_id"], "day": int(row["day"]),
+                "champion": {"model_version": sh["champion"]["model_version"], "probability": float(row["champion_probability"]),
+                             "band": row["champion_band"]},
+                "challenger": {"model_version": sh["challenger"]["model_version"], "probability": float(row["challenger_probability"]),
+                               "band": row["challenger_band"]},
+                "served": "champion", "note": "Scores only; neither is a finding of fraud."}
 
     def _llm(self, name: str | None):
         name = (name or self.default_llm).lower()

@@ -23,3 +23,7 @@ mlartifacts/
 reports/monitoring/*.html
 # never commit Kaggle files placed inside the package folder
 src/finguard/data/raw/
+# derived from the Kaggle rows (TransactionIDs, entity columns, scores): local only
+data/inference/
+reports/inference/
+reports/challenger/**/scores.csv.gz

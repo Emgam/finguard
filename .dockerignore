@@ -22,3 +22,5 @@ dvc.lock
 mlflow.db
 mlruns
 mlartifacts
+data/inference/
+reports/inference/

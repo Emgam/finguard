@@ -1,0 +1,72 @@
+{
+ "run_id": "shadow-label_history_30d-20261215T193933-63bdbc19",
+ "created": "2026-12-15 19:39:38",
+ "input": {
+  "transactions": {
+   "path": "data\\raw\\test_transaction.csv",
+   "rows": 506691,
+   "columns": 393
+  },
+  "identity": {
+   "path": "data\\raw\\test_identity.csv",
+   "rows": 141907,
+   "renamed_columns": 38
+  },
+  "has_identity_share": 0.28006615471756946
+ },
+ "rows": 506691,
+ "days": [
+  212,
+  394
+ ],
+ "champion": {
+  "model_version": "lgbm_numeric-v1 (champion)",
+  "band_share": {
+   "High": 0.010152144008873258,
+   "Medium": 0.04250519547416473,
+   "Low": 0.947342660516962
+  },
+  "mean_probability": 0.03484517713709981,
+  "seconds": 121.3
+ },
+ "challenger": {
+  "model_version": "lgbm_label_history_30d-v1",
+  "band_share": {
+   "High": 0.007975274871667347,
+   "Medium": 0.04550110422328401,
+   "Low": 0.9465236209050486
+  },
+  "mean_probability": 0.03419161037904479,
+  "seconds": 32.7,
+  "labels_used": {
+   "ground_truth_labels": 590540,
+   "ground_truth_frauds": 20663,
+   "analyst_labels_used": 0,
+   "analyst_confirmed_fraud_used": 0,
+   "delay_days": 30
+  }
+ },
+ "spearman_probability": 0.7278263675784835,
+ "band_agreement": {
+  "rows": {
+   "High": {
+    "High": 3776,
+    "Medium": 211,
+    "Low": 54
+   },
+   "Medium": {
+    "High": 1360,
+    "Medium": 15231,
+    "Low": 6464
+   },
+   "Low": {
+    "High": 8,
+    "Medium": 6095,
+    "Low": 473492
+   }
+  },
+  "share_same_band": 0.9719908188619889
+ },
+ "high_overlap_jaccard": 0.6980957663154003,
+ "note": "unlabelled batch: these compare the two models' scores, not their fraud-detection performance"
+}
