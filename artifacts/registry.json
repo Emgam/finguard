@@ -277,6 +277,14 @@
    "model_id": "lgbm_label_history_30d-v1",
    "passed": true,
    "at": "2026-12-15 19:39:55"
+  },
+  {
+   "event": "challenger",
+   "alias": "challenger",
+   "model_id": "lgbm_label_history_30d-v1",
+   "previous": "lgbm_label_history_30d-v1",
+   "requested_by": "data scientist",
+   "at": "2026-12-15 19:41:56"
   }
  ]
 }
