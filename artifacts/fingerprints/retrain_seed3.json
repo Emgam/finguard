@@ -1,0 +1,98 @@
+{
+ "schema": 1,
+ "stage": "retrain_seed3",
+ "run_id": "retrain_seed3-20261215T153154-f815dad8",
+ "created": "2026-12-15 15:31:54",
+ "adopted": true,
+ "directory": "artifacts/phase2/retrain_seed3",
+ "outputs": {
+  "info.json": "713558f3c5d50ab21729eb72dcb30d978a53c723d569a6439ebc820daac03184",
+  "preds.npz": "dc84a784574f61154db93ece5b929e802a8598b971eea37c153dbb0fea825d5b",
+  "model.txt": "4eb2e960dbfc4384fedf8afcbff79b2e655c008eb47e1739800dbe612fecab4e",
+  "columns.json": "e6ae70edf9c5f7bc7e94fc913b1e6b151bc4c227523189f4fcbbffde21892655"
+ },
+ "config": {
+  "kind": "lightgbm",
+  "scheme": "main",
+  "codes_as": "numeric",
+  "split_days": {
+   "train": [
+    0,
+    120
+   ],
+   "valid": [
+    121,
+    151
+   ],
+   "test": [
+    152,
+    181
+   ]
+  },
+  "base_params": {
+   "objective": "binary",
+   "learning_rate": 0.05,
+   "num_leaves": 127,
+   "min_data_in_leaf": 100,
+   "feature_fraction": 0.5,
+   "bagging_fraction": 0.8,
+   "bagging_freq": 1,
+   "lambda_l2": 1.0,
+   "max_bin": 255,
+   "cat_smooth": 10.0,
+   "cat_l2": 10.0,
+   "min_data_per_group": 100,
+   "max_cat_threshold": 32,
+   "metric": "average_precision",
+   "deterministic": true,
+   "force_row_wise": true,
+   "num_threads": 2,
+   "verbose": -1
+  },
+  "train": {
+   "columns": null,
+   "params": null,
+   "seed": 3,
+   "num_boost_round": 2638,
+   "early_stopping": null
+  },
+  "save_model": true
+ },
+ "config_sha256": "bacb6f9a699fa68c8247fced8709938ef71300271c3d7b20e976b4a4f1ecded9",
+ "upstream": {
+  "data/processed/main_numeric/X.npy": "74455823c7fd2ff4a5394715f4fe107b57c5e4a4936a0d3ac02b66fd1a29929c",
+  "data/processed/main_numeric/meta.pkl": "9c9307d3e02598a1c7e6ee8f5097ed264cca5772d44d2604169f40f01214506f",
+  "data/processed/main_numeric/summary.json": "49017f84a487d440902ae50af1f7b100916bb2239ac994e6596e76ac76c3fc46"
+ },
+ "code": {
+  "src/finguard/__init__.py": "a5a0a69162cb1645aa77e82f7e17e7b625464c999a1b5aaf37c27efbfcc74c5b",
+  "src/finguard/config.py": "5176eca1e661058f641122197c3ebc56205ce6c936f95c280ac9a83320a2edd0",
+  "src/finguard/data/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/data/ingest.py": "2f89f05135d29b5ceb23af3786766b41cdae2dd81eea608cdf340376b66f0224",
+  "src/finguard/data/schema.py": "f947793c0ecd9a527d2d769c1d2fd952f29a42be518558445008c8765e4a2636",
+  "src/finguard/eda/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/eda/missingness.py": "cc8ab5067e038f90607c2d35a580a4ef902dd7c02129fbd41d9504be22d71ff5",
+  "src/finguard/eda/style.py": "91b87c1acc248b0290fe21058eeedd7c44a2ddcd2422c8c399078733cba59f1a",
+  "src/finguard/evaluation/__init__.py": "46ba473c7c5802b87caa6c772179ad8da20043a29ef9dd2fda1f8f8bfabb30ab",
+  "src/finguard/evaluation/metrics.py": "dcc094659bc69af1e8404379ec3f5151543fc560e6baa7f3f890fce1113b904e",
+  "src/finguard/features/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/features/build.py": "616ee53fd7404796904f4f3690decf30ea0be2057698ee43294cbec9e1172a78",
+  "src/finguard/features/normalize.py": "232e60e4109b060dee00ade7d35cba5cbb336d3b2cddc0d576af82ec6e426ab0",
+  "src/finguard/features/proxy_entity.py": "be9eba000d759568bf0a82854a224a12da5f2e636a77317dbdf144da952fcc48",
+  "src/finguard/models/__init__.py": "64e4c712d491e7736f917b522e2d491173f0e18f2106f162864b9d677347f708",
+  "src/finguard/models/dataset.py": "bb09ca655dab32d85931b6dfe0469c76eabcd559a37cf92befbc7e026e7f9409",
+  "src/finguard/models/lgbm.py": "62b50dc410ac243b111e46c1d87bbd53c23f65d0d6a86dc6451906c2645a1a15",
+  "src/finguard/split.py": "671c12f117af0f21cf39714f7e9f5a3f6d6bd2da5025c1b0d9689115887db04d"
+ },
+ "environment": {
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "lightgbm": "4.6.0"
+  }
+ }
+}

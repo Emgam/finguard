@@ -22,7 +22,7 @@ python -m finguard.mlops check                # the four tools: installed, confi
 | --- | --- | --- | --- |
 | **Pandera** | Data contracts between steps: raw files as read, the joined interim tables (join correctness, `day` / `rel_hour` derived from `TransactionDT`, split coverage, later file strictly later), the feature matrix (the model's exact 473 columns in order, float32, no infinities, entity and frequency features >= 0, integer category codes) and the model outputs (probability in [0, 1], score 1-99, band consistent with the frozen thresholds, calibration monotone). Errors fail; known-to-move properties (a new card network, the alert share of a later month) are warnings. | `python -m finguard.mlops contracts [--stage data\|model]` | `reports/tables/contracts_{data,model}.json` |
 | **MLflow** | One run per trained model, retrieval evaluation, agent evaluation and drift report (params, metrics, learning curve, artifacts, figures); the calibrated scorer (LightGBM + isotonic + bands, `mlops/scorer_model.py`) registered as `finguard-fraud-scorer`, with the `champion` alias set by the same human promotion step as the file registry. | `python -m finguard.mlops track sync` (backfill, idempotent), `mlflow ui --backend-store-uri sqlite:///mlflow.db` | `mlflow.db`, `mlruns/` (local, not in Git) |
-| **DVC** | The pipeline as 22 stages (`dvc.yaml`: ingest -> validate -> contracts -> features -> models -> calibration check -> reports -> contracts -> gate -> knowledge base -> agents -> monitoring -> metrics), params (`params.yaml`, `SPLIT_DAYS` / `RANDOM_SEED` from `config.py`), cached data and model files, metrics and plots. **No DVC remote is configured: the cache is local to each machine** (see [What is stored where](#what-is-stored-where)). | `dvc dag`, `dvc repro`, `dvc status`, `dvc metrics show`, `dvc plots show` | `dvc.lock`, `.dvc/cache` (local), `reports/metrics/*.json` |
+| **DVC** | The pipeline as 24 stages (`dvc.yaml`: ingest -> validate -> contracts -> features -> models -> calibration check -> group evaluation -> transaction-only variant -> reports -> contracts -> gate -> knowledge base -> agents -> monitoring -> metrics), params (`params.yaml`, `SPLIT_DAYS` / `RANDOM_SEED` from `config.py`), cached data and model files, metrics and plots. **No DVC remote is configured: the cache is local to each machine** (see [What is stored where](#what-is-stored-where)). | `dvc dag`, `dvc repro`, `dvc status`, `dvc metrics show`, `dvc plots show` | `dvc.lock`, `.dvc/cache` (local), `reports/metrics/*.json` |
 | **Evidently** | Drift of readable inputs and of the calibrated score against the validation month (where calibration and thresholds were frozen): the test month and its weeks, Kaggle's unlabelled later file and its 30-day slices; FinGuard's own PSI as a cross-check; a stable / review / retrain-review decision (thresholds in `params.yaml`). | `python -m finguard.mlops drift [--fail-on retrain]` | `reports/monitoring/drift_*.html` (Evidently), `drift_*.summary.json`, `drift_trend.csv` |
 
 Where they are wired in: the data gate (`make validate`) runs the data contracts; `phase2 --stage
@@ -220,15 +220,52 @@ the model is registered as `lgbm_numeric-v1`; promotion to champion is a human s
 | Where | What |
 | --- | --- |
 | **Git** | Code, tests, notebooks with their outputs, `dvc.yaml`, `params.yaml`, `requirements-lock.txt`; `reports/` (tables, figures, reports, case examples); `reports/audit/environment.json` and, once created, `reports/audit/baseline_manifest.json`; in `artifacts/`: `registry.json` and, per stage, `info.json`, `columns.json`, `lr/coefficients.csv`, `selection.json`, `gate_report.json`, the logs; the corpus registry, frozen questions and project documents |
+| **Git, since Phase A** | `artifacts/fingerprints/<stage>.json`: per stage run, its run ID, configuration, upstream and code hashes, output hashes and library versions (see [Stage fingerprints](#stage-fingerprints-and-run-ids)) |
 | **Git-ignored, local only** | The Kaggle CSVs (`data/raw/`, never redistributed); the interim tables (`data/interim/`); the feature caches (`data/processed/`, rebuilt in minutes); every model file, prediction file and pickle under `artifacts/` (`model.txt`, `preds.npz`, `model_bundle.pkl`, `model_bundle_check.pkl`, `shap/families.pkl`); the downloaded PDFs and the index (`data/corpus/`); `mlflow.db`, `mlruns/`; Evidently HTML reports |
-| **DVC (local cache only)** | After `python -m finguard.mlops pipeline --commit`: hashes of every stage's inputs and outputs in `dvc.lock` (in Git), and copies of the cached outputs (interim tables, model files, predictions, bundles, SHAP families, index, drift reports) in `.dvc/cache/` on this machine. The feature caches are declared `cache: false`, and the raw CSVs are recorded only as hashed inputs. **There is no remote**, so a clone gets `dvc.lock` but no cached file |
+| **DVC** | After `python -m finguard.mlops pipeline --commit`: hashes of every stage's inputs and outputs in `dvc.lock` (in Git), and copies of the cached outputs (interim tables, model files, predictions, bundles, SHAP families, index, drift reports) in `.dvc/cache/` on this machine. The feature caches are declared `cache: false`, and the raw CSVs are recorded only as hashed inputs. **No default remote is configured**: a clone gets `dvc.lock` but no cached file until a remote is added and pushed (see [DVC remote](#dvc-remote)) |
+| **Intentionally external** | The Kaggle CSVs (licence: each user downloads them; MD5s in `config.py`); the corpus PDFs (`corpus/registry.json` lists each source and its SHA-256); Hugging Face model weights (downloaded by sentence-transformers on first use); LLM API keys (`.env`, never committed) |
 
-A fresh clone therefore holds every stage's `info.json` but **no model, prediction or bundle**. Since
-P0, a stage is skipped only when all the files it writes exist and read back
-(`src/finguard/stage_outputs.py`), so on a clone `make phase2` trains every stage instead of
-reporting "done already". `--force` (`python -m finguard.phase2 --force`, or `--stage NAME --force`)
-recomputes a stage even when it is complete. A stage that reruns rewrites its own `info.json`
+A fresh clone therefore holds every stage's `info.json` but **no model, prediction or bundle**. A stage
+is skipped only when its fingerprint says it is up to date (next section), so on a clone the stages run
+instead of reporting "done already". `--force` (`python -m finguard.phase2 --force`, or `--stage NAME
+--force`) recomputes a stage even when it is complete. A stage that reruns rewrites its own `info.json`
 (timings change even when results do not); `python -m finguard.baseline check` shows which files moved.
+
+## Stage fingerprints and run IDs
+
+Every stage of `finguard.phase2`, `finguard.phase2b` and `finguard.phase2_eval` writes
+`artifacts/fingerprints/<stage>.json` when it finishes (`src/finguard/fingerprint.py`): a run ID
+(`lgbm_numeric-20261215T141740-1a2b3c4d`), the full configuration (LightGBM parameters with defaults filled
+in, seed, boosting rounds, split windows, input columns by count and hash), the SHA-256 of each upstream
+input, of each output, and of every `finguard` module its computation imports, plus the library versions.
+A stage is skipped only when all of these hold; otherwise it reruns:
+
+| Rerun when | Checked by |
+| --- | --- |
+| an output is missing, empty or unreadable | `stage_outputs.problems` (structure, required keys, matching lengths) |
+| an output's bytes differ from the recorded SHA-256 | integrity (truncated, edited or replaced files) |
+| the configuration changed | canonical JSON hash of the stage's settings |
+| an upstream input changed | SHA-256 per input file; a feature cache by the hashes its own stage recorded |
+| the code changed | SHA-256 of the modules the computation imports (orchestration in `phase2.py` is left to DVC) |
+
+**Protected outputs.** When a rerun would overwrite a file listed in `reports/audit/baseline_manifest.json`,
+the stage stops with exit code 2 and names the file instead. Run the new configuration as an experiment
+with its own run ID, restore the file, or pass `--force` to overwrite it deliberately. Outputs from before
+Phase A have no fingerprint: they are accepted when they match the manifest byte for byte, and `--adopt`
+records their fingerprints without running anything. A missing protected output also stops the stage
+(`dvc checkout` or `tools/restore_baseline.py` restores it), except in reproduction mode
+(`FINGUARD_REPRODUCE=1`, for a clean clone). The serving bundle is never overwritten by any stage.
+
+```bash
+python -m finguard.phase2 --status            # what each stage would do (skip / RUN / BLOCKED) and why
+python -m finguard.phase2 --adopt             # record fingerprints for existing outputs; runs nothing
+python -m finguard.phase2b --adopt
+python -m finguard.phase2_eval --stage all --adopt
+```
+
+The model-stage outputs are declared `persist: true` in `dvc.yaml`, so `dvc repro` never deletes them
+before a stage runs: the stage's own check decides. Library versions are recorded, not compared; a
+different LightGBM build shows up in `python -m finguard.baseline environment --compare`.
 
 ## Environment
 
@@ -245,27 +282,60 @@ python -m pip install -e . --no-deps
 python -m finguard.baseline environment --compare    # "ENVIRONMENT OK", or the packages that differ
 ```
 
-In that environment LightGBM, pandera, MLflow, Evidently and FastAPI came from source checkouts of the
-same release tags (pip could not reach PyPI there); the PyPI wheels of those versions are expected to
-behave the same, and the model SHA check below settles it for LightGBM. pyarrow was not installed, so the
-interim tables were stored as pickle; with pyarrow they are Parquet.
+The first lock was captured where LightGBM, pandera, MLflow, Evidently and FastAPI came from source
+checkouts of the same release tags. On 2026-12-15 the same versions installed from the **PyPI wheels**
+(Python 3.13.18, Linux, 2 threads) retrained `lgbm_numeric` to the same SHA-256 `47eb7cf3...`, and every
+LightGBM figure of `phase2_results.json` came out identical (see [Known reproducibility limits](#known-reproducibility-limits)
+for what did not). pyarrow was not installed, so the interim tables were stored as pickle; with pyarrow
+they are Parquet. `reports/audit/environment.json` also records every seed (LightGBM, retrains, SHAP sample,
+bootstrap) and the retrieval setup: sentence-transformers and tokenizer versions, embedding and re-ranker
+model names and revisions (reported as unpinned until Phase E pins them), chunking and fusion settings.
+
+### Known reproducibility limits
+
+| What | Status | Why, and what to use instead |
+| --- | --- | --- |
+| `lgbm_numeric/model.txt` (champion) | identical bytes | deterministic LightGBM, 2 threads, same versions |
+| LightGBM metrics, calibration (Brier, ECE), bands, notebook 08 entity groups | identical values | computed from the identical model |
+| `lr/` logistic regression | **not identical**: test PR-AUC 0.4199 rebuilt vs 0.4194 delivered | lbfgs stops at `tol=1e-4`; the C grid is a near-tie on validation (0.44815 at C=0.01 vs 0.44805 at C=0.03 originally, 0.44815 vs 0.44865 rebuilt), so a 5e-4 numerical difference picks another C. The delivered `lr/` stays the baseline; a tighter-tolerance LR is a Phase B experiment |
+| `info.json` files | differ in `seconds` | training time; every other field identical |
+| `preds.npz` | file bytes may differ | the arrays and every metric from them are what to compare (`tools/compare_models.py`); compression output depends on the zlib build |
 
 ## Reproduce from a clean clone
+
+Through DVC (the stages run in dependency order; the model outputs are `persist: true`, and
+`FINGUARD_REPRODUCE=1` lets the stages rebuild baseline files that the committed manifest lists but a
+clone does not have):
 
 ```bash
 git clone https://github.com/Emgam/finguard.git && cd finguard     # then check out the branch to reproduce
 # environment: the four commands of "Environment" above
 # put the five Kaggle CSVs in data/raw/  (see data/README.md)
+FINGUARD_REPRODUCE=1 dvc repro calibrate lr          # ingest -> validate -> contracts -> features -> lgbm -> select -> calibrate, + LR
+FINGUARD_REPRODUCE=1 dvc repro                        # everything else: retrains, gap, ablation, SHAP, notebooks, groups, KB, agents, monitoring
+python -m finguard.baseline models                    # the rebuilt model file vs its registered SHA-256
+python -m pytest -q
+```
+
+Windows `cmd`: `set FINGUARD_REPRODUCE=1` on its own line, then `dvc repro ...`. The calibrate stage writes the
+serving bundle `artifacts/phase2/model_bundle.pkl` itself on a clone (notebook 06 only checks it). Measured on
+2 CPU cores (2026-12-15, Phase A code, PyPI wheels): `dvc repro calibrate lr` took 31 minutes and retrained
+`lgbm_numeric` to SHA-256 `47eb7cf3...`; the serving bundle it wrote matches notebook 06's calibration and
+bands on every check (its pickle bytes differ from the delivered file, which a machine that has one keeps).
+`groups` depends on `phase2_report` (notebooks 05-09), so it pulls in the 5 retrains, gap, ablation, SHAP and
+the Phase 2 additions: about 2 more hours. Without DVC, the same steps by hand:
+
+```bash
 python -m finguard.data.ingest --check-md5       # data/interim/ + manifest; every MD5 must match the release
 python -m finguard.data.validate                 # data-quality checks
 python -m finguard.mlops contracts --stage data  # data contracts (Pandera)
-python -m finguard.phase2                        # every Phase 2 stage; about 1.5-2 h on 2 CPU cores
+python -m finguard.phase2                        # every Phase 2 stage incl. calibrate (writes model_bundle.pkl); ~2 h
 python -m finguard.phase2b                       # Phase 2 additions
-python tools/build_notebooks.py 05 06 07 08 09   # notebooks 05-09: tables, figures, model_bundle.pkl
+python -m finguard.phase2_eval --stage all       # P1 group evaluation and transaction-only variant
+python tools/build_notebooks.py 05 06 07 08 09   # notebooks 05-09: tables and figures
 python tools/run_notebooks.py notebooks/05_split_features_baseline.ipynb notebooks/06_lightgbm_calibration_bands.ipynb notebooks/07_explanations.ipynb notebooks/08_robustness_and_scorecard.ipynb notebooks/09_phase2_additions.ipynb
-python -m finguard.phase2 --stage calibrate --force   # check bundle vs model_bundle.pkl -> model_bundle_check.json
 python -m finguard.mlops contracts --stage model
-python -m finguard.baseline models               # the rebuilt model file vs its registered SHA-256
+python -m finguard.baseline models
 python -m finguard.gate --report artifacts/phase2/gate_report_rebuild.json   # leaves gate_report.json as delivered
 python -m pytest -q
 ```
@@ -273,6 +343,27 @@ python -m pytest -q
 `make` users: `make install-locked data validate phase2 phase2b phase2-notebooks phase2b-notebook calibrate
 contracts-model gate test` runs the same steps (`make gate` registers the model and rewrites
 `gate_report.json`). The knowledge base, agents and API steps follow in the sections below.
+
+## DVC remote
+
+No default remote is committed: a remote is a storage location, usually with credentials, that belongs to
+whoever runs the pipeline. Without one, `.dvc/cache` stays on the machine that ran the stages and a clone
+has to retrain. Two options:
+
+| Remote | Credentials | Commands |
+| --- | --- | --- |
+| A folder: second disk, NAS, network share, synced folder | none | `dvc remote add --local --default storage D:\finguard-dvc` then `dvc push`; on another machine with the same folder: `dvc pull` (or `make dvc-remote REMOTE=/path`) |
+| Cloud object storage (S3, Azure Blob, Google Cloud Storage, Google Drive) | an account and its credentials, configured through the provider's own tools, never in the repository | `pip install "dvc[s3]"` (or `[azure]`, `[gs]`, `[gdrive]`), `dvc remote add --local --default storage s3://bucket/finguard`, `dvc push` |
+
+`--local` writes the remote to `.dvc/config.local`, which Git ignores, so each machine keeps its own path.
+Push everything with `dvc push` (no target): `dvc push <stage>` sends only that stage's own outputs. Checked on
+2026-12-15: after `dvc repro calibrate lr` on one clone, `dvc push` (205 MB) to a folder, then a second clone
+with `dvc pull`: `python -m finguard.phase2 --status` reported lgbm, select, calibrate and lr up to date (the
+fingerprints come with Git), the feature caches were rebuilt in 30 seconds byte for byte, nothing retrained.
+A remote holds the cached outputs listed in `dvc.lock`: interim tables, model files, predictions, bundles,
+SHAP families, the knowledge-base index and the drift reports. It does **not** hold the Kaggle CSVs (inputs
+only; each user downloads them under the competition rules), the feature caches (`cache: false`, rebuilt
+in a minute) or `.env`. A cloud remote is not configured here because it needs an account.
 
 ## Baseline manifest
 
@@ -287,6 +378,71 @@ python -m finguard.baseline check      # exit 1 if a protected file changed or v
 ```
 
 The model gate adds the check "test-month transaction IDs unchanged (baseline manifest)" and fails without a manifest.
+
+## Evaluation by group and the transaction-only variant (P1)
+
+Two stages add evaluations on the existing test month (`src/finguard/phase2_eval.py`). They write new
+files only; the selected model, its predictions and notebook 08's `phase2_entity_groups.csv` are only read.
+
+```bash
+python -m finguard.phase2_eval --stage groups --force   # about 1 minute, no training
+python -m finguard.phase2_eval --stage variants         # trains one model, about 15-20 minutes on 2 cores
+```
+
+The code is in its own module so that `phase2.py`, `features/` and `evaluation/` stay unchanged: they are
+dependencies of the recorded DVC stages that built the champion, and editing them would make `dvc status`
+report those stages as changed (and `dvc repro` retrain the champion).
+
+| Output (`reports/tables/`) | Content |
+| --- | --- |
+| `phase2_feature_groups.csv` | Each of the 473 inputs with its group (transaction, identity, entity, missingness) and whether computing it reads the identity table (`phase2_eval.py` · `feature_sources()`) |
+| `phase2_identity_groups.csv` | Test metrics for transactions with and without an identity record, entity-block 95% intervals |
+| `phase2_entity_groups_v2.csv` | Test metrics by proxy-entity status (`phase2_eval.py` · `entity_status()`): "never seen in training" is split into the entity's first transaction and entities with earlier transactions but no training label |
+| `phase2_groups_check.json` | Checks: every input in one group, groups add up to the test month, notebook 08's four groups reproduced exactly |
+| `phase2_variants.csv`, `.json` | The selected configuration retrained on the inputs that never read the identity table (`artifacts/phase2/variant_transaction_only/`), compared with the selected model on all test rows and with / without an identity record: PR-AUC of both, the paired difference with an entity-block interval |
+
+Labels: entity status reads training-window labels only; test-month labels are used to evaluate, never to fit
+or choose. The variant is compared with the selected model's predictions as they are on disk; when the variant
+is trained in another environment than `requirements-lock.txt`, the comparison includes that difference too
+(`phase2_variants.json` records the environment).
+
+## Experiments against the baseline (Phase B)
+
+`src/finguard/experiments.py` trains registered experiments with the baseline's split, seed and settings,
+each under its own run ID (`artifacts/experiments/<run_id>/`: `config.json` written before training,
+`columns.json`, `info.json`, `model.txt`, `preds.npz`, `evaluation.json`; never overwritten) and lists every
+run in `reports/experiments/runs.csv`. The baseline is evaluated from its saved predictions, not retrained.
+
+```bash
+python -m finguard.experiments list                          # registered experiments and their latest run
+python -m finguard.experiments run label_history_30d         # one run (about 3 minutes on 2 cores)
+python -m finguard.experiments evaluate improvement          # metrics, groups, paired differences -> reports/experiments/
+python -m finguard.experiments report                        # selection table and decision -> reports/experiments/selection.*
+```
+
+**Selection rule** (validation month only; the test month is reported, never used to choose): a candidate
+replaces the baseline only if its validation PR-AUC is at least 0.005 higher and its validation PR-AUC on
+rows whose entity was never seen in training is at most 0.005 lower.
+
+Measured on 2026-12-15 (sandbox, pinned environment; test intervals: entity-block bootstrap, B = 1000):
+
+| Experiment | Valid PR-AUC | Test PR-AUC [95% CI] | Test vs baseline [95% CI] | Qualifies |
+| --- | --- | --- | --- | --- |
+| baseline `lgbm_numeric-v1` | 0.6592 | 0.5805 [0.5516, 0.6090] | | |
+| `label_history_30d`: + confirmed-fraud history of the entity, labels at least 30 days old | 0.7049 | 0.6475 [0.6195, 0.6766] | +0.067 [+0.052, +0.085] | yes |
+| `label_history_60d`: same, labels at least 60 days old | 0.6841 | 0.6127 [0.5846, 0.6430] | +0.032 [+0.023, +0.042] | yes |
+| `label_history_30d_aggregates`: both new feature sets | 0.7038 | 0.6461 | +0.066 | yes (lower than 30d alone) |
+| `entity_aggregates`: causal amount, repeat, counter and card aggregates | 0.6548 | 0.5771 | -0.003 [-0.010, +0.003] | no |
+| `transaction_only`: 404 transaction inputs | 0.6596 | 0.5661 | | not evaluated by the rule yet |
+
+The label-history features use, for each transaction, only labels of the same proxy entity's EARLIER
+transactions that are at least 30 (or 60) days old; a 30-day test month therefore never uses a test-month
+label. They assume confirmed fraud reaches the system within that delay (chargebacks); with 60 days the
+test month effectively sees training-window labels only. The gain is largest for the 8,949 test rows whose
+entity was active in the validation month but not in training (PR-AUC 0.174 -> 0.428 with 30 days) and for
+transactions without an identity record (0.351 -> 0.500). It also makes the model rely more on entity
+history; for an entity's first transaction the change is +0.013 [+0.001, +0.026]. Not yet done: the batch
+scorer and the API do not compute these features, so the experiment is a challenger, not the served model.
 
 ## Quick start (step by step)
 
@@ -364,7 +520,7 @@ corpus/                   registry.json, questions.jsonl (frozen), indicator_map
 cases/                    the 20 scripted agent cases
 tools/                    notebook build/run helpers, fallback test runner, release_check.py (every gate)
 Dockerfile, docker-compose.yml, .github/workflows/ci.yml   Phase 5 container and CI
-dvc.yaml, params.yaml     DVC pipeline (22 stages) and the MLOps settings it tracks
+dvc.yaml, params.yaml     DVC pipeline (24 stages) and the MLOps settings it tracks
 requirements-lock.txt     the pinned environment that reproduced the champion
 reports/audit/            environment.json (in Git); baseline_manifest.json (created on the machine with the artifacts)
 artifacts/                Phase 2 outputs; in Git only registry.json and the small metadata files (see What is stored where)

@@ -9,9 +9,11 @@ Stages and outputs (artifacts/phase2/):
   features   data/processed/{scheme}_{codes}/      cached feature matrices
   lgbm       lgbm_{codes}/                         LightGBM, codes as numbers vs categories (seed 42)
   select     selection.json                        choice made on VALIDATION PR-AUC only
-  calibrate  model_bundle_check.{pkl,json}         isotonic calibration + risk bands of the selected
-                                                   model (validation month only), compared with the
-                                                   serving bundle model_bundle.pkl, which is never written
+  calibrate  model_bundle.pkl (serving bundle),     isotonic calibration + risk bands of the selected model,
+             model_bundle_check.{pkl,json}         fitted on the validation month only; Brier, ECE and band
+                                                   tables (test month: evaluation only). Writes the serving
+                                                   bundle when there is none (clean clone) and never
+                                                   overwrites an existing one: it is compared instead
   lr         lr/                                   logistic-regression baseline
   retrain    retrain_seed{1..5}/                   same config, 5 other seeds (stability)
   gap        gap_{codes}/                          label-delay run: train days 0-90 only
@@ -20,15 +22,18 @@ Stages and outputs (artifacts/phase2/):
 
 The test month is only scored (predictions saved); nothing is fitted or chosen on it.
 
-Resuming: a stage is skipped only when every file it writes exists and reads back
-(``finguard.stage_outputs``). Git tracks the ``info.json`` files but not the models and
-predictions, so on a fresh clone every training stage runs. ``--force`` always recomputes.
+Resuming (``finguard.fingerprint``): a stage is skipped only when every file it writes exists and
+reads back, has the SHA-256 recorded when it was written, and its configuration, upstream inputs
+and code are unchanged. A stage whose rerun would overwrite a protected baseline file stops and
+says why. ``--force`` always recomputes; ``--adopt`` records fingerprints for existing outputs.
+Each run gets a run ID, saved with its configuration in ``artifacts/fingerprints/<stage>.json``.
 """
 from __future__ import annotations
 
 import argparse
 import gc
 import hashlib
+import inspect
 import json
 import pickle
 import time
@@ -36,20 +41,22 @@ from pathlib import Path
 
 import numpy as np
 
-from finguard import config
+from finguard import config, split
+from finguard import fingerprint as FP
 from finguard import stage_outputs as SO
 from finguard.evaluation.metrics import ranking
 from finguard.explain import reasons
 from finguard.features.build import ENTITY_FEATURES
-from finguard.models import calibration, dataset, lgbm, linear
+from finguard.models import bundle, calibration, dataset, lgbm, linear
 
 ART = Path(config.ROOT / "artifacts" / "phase2")
 SEEDS_RETRAIN = (1, 2, 3, 4, 5)
 SHAP_SAMPLE = 5000
-SERVING_BUNDLE = "model_bundle.pkl"            # written by notebook 06 and served by finguard.serving; never written here
-CHECK_BUNDLE = "model_bundle_check.pkl"        # the calibrate stage's bundle
-CHECK_REPORT = "model_bundle_check.json"       # its comparison with the serving bundle
-BUNDLE_NOTE = "proxy entity = card1 + addr1 + first-seen day; heuristic grouping, not a customer"
+SERVING_BUNDLE = "model_bundle.pkl"            # served by finguard.serving; written by the calibrate stage when absent, never overwritten
+CHECK_BUNDLE = "model_bundle_check.pkl"        # the calibrate stage's bundle, every run
+CHECK_REPORT = "model_bundle_check.json"       # its comparison with the serving bundle + the calibration report
+BUNDLE_NOTE = bundle.NOTE
+FIT_CODE = ["finguard.models.lgbm", "finguard.models.dataset", "finguard.evaluation.metrics"]
 T0 = time.time()
 
 
@@ -57,15 +64,56 @@ def log(*a) -> None:
     print(f"[{time.time() - T0:6.0f}s]", *a, flush=True)
 
 
-def _done(d: Path, force: bool, outputs: dict | None = None, label: str | None = None) -> bool:
-    """True when the stage can be skipped: not forced, and every output in ``outputs`` exists and
-    reads back (default: a model fit that saves no model file). ``info.json`` alone never counts."""
+def _done(d, force: bool, outputs: dict | None = None, label: str | None = None) -> bool:
+    """True when the stage can be skipped.
+
+    ``d`` is a ``fingerprint.Stage`` (the full check: outputs, integrity, configuration, upstream,
+    code, baseline protection) or, for callers without a fingerprint, a directory whose
+    ``outputs`` must all exist and read back. ``info.json`` alone never counts."""
+    if isinstance(d, FP.Stage):
+        skip, why = FP.status(d, force)
+        if not skip and why != "forced":
+            log(f"{d.name}: {why}; running")
+        elif skip and "no fingerprint" in why:
+            log(f"{d.name}: {why}")
+        return skip
     if force:
         return False
     issues = SO.problems(d, outputs if outputs is not None else SO.fit_outputs(save_model=False))
     if issues and (Path(d) / "info.json").exists():
         log(f"{label or Path(d).name}: incomplete ({'; '.join(issues)}); recomputing")
     return not issues
+
+
+def _record(spec: FP.Stage, run_id: str | None = None, **extra) -> str:
+    fp = FP.record(spec, run_id=run_id, extra=extra or None)
+    return fp["run_id"]
+
+
+# --------------------------------------------------------------------------- stage specifications
+def features_spec(scheme: str, codes: str) -> FP.Stage:
+    return FP.Stage(f"features_{scheme}_{codes}", dataset.cache_dir(scheme, codes), SO.FEATURE_OUTPUTS,
+                    config={"scheme": scheme, "codes_as": codes, "split_days": split.SCHEMES[scheme]},
+                    upstream=[config.INTERIM_DIR / "train.parquet"], code=["finguard.models.dataset"])
+
+
+def _train_config(kw: dict) -> dict:
+    """lgbm.train's arguments with their defaults filled in (column lists by count and hash)."""
+    sig = inspect.signature(lgbm.train)
+    cfg = {k: v.default for k, v in sig.parameters.items()
+           if k not in ("fs", "log_every", "train_mask") and v.default is not inspect.Parameter.empty}
+    cfg |= {k: v for k, v in kw.items() if k not in ("log_every",)}
+    if cfg.get("columns") is not None:
+        cols = list(cfg["columns"])
+        cfg["columns"] = {"n": len(cols), "sha256": FP.digest(cols)}
+    return cfg
+
+
+def fit_spec(name: str, scheme: str, codes: str, save_model: bool = False, **kw) -> FP.Stage:
+    return FP.Stage(name, ART / name, SO.fit_outputs(save_model),
+                    config={"kind": "lightgbm", "scheme": scheme, "codes_as": codes, "split_days": split.SCHEMES[scheme],
+                            "base_params": lgbm.BASE_PARAMS, "train": _train_config(kw), "save_model": save_model},
+                    upstream=[dataset.cache_dir(scheme, codes)], code=FIT_CODE)
 
 
 def _write(d: Path, info: dict, preds: dict | None = None) -> None:
@@ -99,10 +147,12 @@ def _score_split(model: lgbm.TrainedModel, fs: dataset.FeatureSet) -> dict[str, 
 
 def _fit_and_save(name: str, fs: dataset.FeatureSet, force: bool, save_model: bool = False, **kw) -> None:
     d = ART / name
-    if _done(d, force, SO.fit_outputs(save_model)):
+    spec = fit_spec(name, fs.scheme, fs.builder.codes_as, save_model, **kw)
+    if _done(spec, force):
         log(f"{name}: done already")
         return
-    log(f"{name}: training")
+    run_id = FP.new_run_id(name)
+    log(f"{name}: training (run {run_id})")
     model = lgbm.train(fs, log_every=0, **kw)
     preds = _score_split(model, fs)
     va, te = fs.masks["valid"], fs.masks["test"]
@@ -116,6 +166,7 @@ def _fit_and_save(name: str, fs: dataset.FeatureSet, force: bool, save_model: bo
         with open(d / "columns.json", "w", encoding="utf-8") as f:
             json.dump({"columns": model.columns, "categorical": model.categorical}, f)
     _write(d, info, preds)
+    _record(spec, run_id)
     log(f"{name}: best_iter={model.best_iteration} valid PR-AUC={info['valid']['pr_auc']:.4f} ({model.seconds:.0f}s)")
     _track(name)
 
@@ -131,13 +182,17 @@ def _track(name: str) -> None:
 # --------------------------------------------------------------------------- stages
 def stage_features(force: bool) -> None:
     for codes in ("numeric", "category"):
-        if force or not SO.complete(dataset.cache_dir("main", codes), SO.FEATURE_OUTPUTS):
+        spec = features_spec("main", codes)
+        if not _done(spec, force):
             log(f"features main/{codes}")
             fs = dataset.build("main", codes)
             _check_contract(fs, codes)
             dataset.save(fs, codes)
+            _record(spec)
             del fs
             gc.collect()
+        else:
+            log(f"features main/{codes}: done already")
 
 
 def _check_contract(fs: dataset.FeatureSet, codes: str) -> None:
@@ -158,86 +213,59 @@ def stage_lgbm(force: bool) -> None:
         gc.collect()
 
 
+def select_spec() -> FP.Stage:
+    return FP.Stage("select", ART, {"selection.json": ("json", ("codes_as",))},
+                    config={"rule": "higher validation PR-AUC; test month not used", "candidates": ["numeric", "category"]},
+                    upstream=[ART / "lgbm_numeric" / "info.json", ART / "lgbm_category" / "info.json"])
+
+
 def stage_select(force: bool) -> None:
+    spec = select_spec()
+    if _done(spec, force):
+        log("select: done already")
+        return
     vals = {c: load_info(f"lgbm_{c}")["valid"]["pr_auc"] for c in ("numeric", "category")}
     choice = max(vals, key=vals.get)
     (ART / "selection.json").write_text(json.dumps({
         "codes_as": choice, "valid_pr_auc": vals, "rule": "higher validation PR-AUC; test month not used"}, indent=1), encoding="utf-8")
+    _record(spec)
     log(f"select: codes_as={choice} {vals}")
 
 
 # --------------------------------------------------------------------------- calibrate
-def build_bundle(builder, y_valid: np.ndarray, preds: dict[str, np.ndarray], codes: str, columns: dict) -> dict:
-    """The serving bundle as notebook 06 builds it: isotonic calibration and High / Medium band
-    thresholds, both fitted on the validation month's raw scores. ``y_valid`` holds the labels of
-    the validation rows only; no test-month label is passed in."""
-    if len(y_valid) != len(preds["valid_raw"]):
-        raise ValueError("y_valid must hold exactly the validation rows")
-    iso = calibration.fit_isotonic(preds["valid_raw"], np.asarray(y_valid).astype(int))
-    bands = calibration.fit_bands(preds["valid_raw"])
-    return {"builder": builder, "model_file": f"artifacts/phase2/lgbm_{codes}/model.txt", "columns": columns,
-            "isotonic": iso, "bands": bands, "codes_as": codes, "note": BUNDLE_NOTE}
-
-
-def _same_builder(a, b) -> tuple[bool, str]:
-    """Fitted state of two FeatureBuilders: windows, vocabularies, counts, NaN blocks, patterns, deciles, columns."""
-    diffs = []
-    for k in ("fit_days", "codes_as", "min_level_count", "max_levels", "min_pattern_count", "fit_rows_", "columns_",
-              "categorical_", "blocks_", "patterns_", "vocab_"):
-        if getattr(a, k, None) != getattr(b, k, None):
-            diffs.append(k)
-    ea, eb = getattr(a, "amt_edges_", None), getattr(b, "amt_edges_", None)
-    if ea is None or eb is None or not np.array_equal(ea, eb):
-        diffs.append("amt_edges_")
-    fa, fb = getattr(a, "freq_", {}) or {}, getattr(b, "freq_", {}) or {}
-    if set(fa) != set(fb) or any(not fa[k].equals(fb[k]) for k in fa):
-        diffs.append("freq_")
-    return not diffs, "identical fitted state" if not diffs else "differs in " + ", ".join(diffs)
-
-
-def compare_bundles(new: dict, old: dict | None, preds: dict[str, np.ndarray]) -> dict:
-    """Check the new bundle against the serving one. Calibrated probabilities and bands are compared
-    on the saved raw scores of both months; no label is read."""
-    if old is None:
-        return {"match": False, "checks": [], "note": f"no serving bundle ({SERVING_BUNDLE}) to compare with"}
-    checks = []
-
-    def check(what: str, ok: bool, detail: str) -> None:
-        checks.append({"check": what, "match": bool(ok), "detail": detail})
-
-    check("selected code encoding", new["codes_as"] == old.get("codes_as"), f"{new['codes_as']} vs {old.get('codes_as')}")
-    check("model file", new["model_file"] == old.get("model_file"), f"{new['model_file']} vs {old.get('model_file')}")
-    check("model input columns", new["columns"] == old.get("columns"), f"{len(new['columns'].get('columns', []))} inputs")
-    nb, ob = new["bands"], old["bands"]
-    same_bands = (nb.high, nb.medium, nb.high_share, nb.medium_share) == (ob.high, ob.medium, ob.high_share, ob.medium_share)
-    check("band thresholds (raw score)", same_bands,
-          f"High >= {nb.high!r} vs {ob.high!r}; Medium >= {nb.medium!r} vs {ob.medium!r}")
-    ni, oi = new["isotonic"], old["isotonic"]
-    same_iso = (np.array_equal(ni.X_thresholds_, oi.X_thresholds_) and np.array_equal(ni.y_thresholds_, oi.y_thresholds_)
-                and (ni.X_min_, ni.X_max_, ni.increasing_, ni.out_of_bounds, ni.y_min, ni.y_max)
-                == (oi.X_min_, oi.X_max_, oi.increasing_, oi.out_of_bounds, oi.y_min, oi.y_max))
-    check("isotonic calibration (thresholds and settings)", same_iso, f"{len(ni.X_thresholds_)} vs {len(oi.X_thresholds_)} thresholds")
-    for part, month in (("valid", "validation"), ("test", "test")):
-        raw = preds[f"{part}_raw"]
-        d = float(np.max(np.abs(ni.predict(raw) - oi.predict(raw)))) if len(raw) else 0.0
-        check(f"calibrated probability on the {month} month's raw scores", d == 0.0, f"max |difference| = {d:.3g} over {len(raw):,} rows")
-        same = np.array_equal(nb.assign(raw), ob.assign(raw))
-        check(f"band of every {month}-month transaction", same, f"{len(raw):,} rows")
-    ok, detail = _same_builder(new["builder"], old["builder"])
-    check("feature builder (fitted on the training window)", ok, detail)
-    return {"match": all(c["match"] for c in checks), "checks": checks}
+build_bundle = bundle.build                   # kept for callers of P0: the code lives in finguard.models.bundle
+compare_bundles = bundle.compare
+_same_builder = bundle.same_builder
 
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def calibrate_spec() -> FP.Stage:
+    codes = selected_codes()
+    return FP.Stage("calibrate", ART, SO.CALIBRATE_OUTPUTS,
+                    config={"codes_as": codes, "split_days": split.SCHEMES["main"], "fitted_on": "valid",
+                            "isotonic": {"out_of_bounds": "clip", "y_min": 0.0, "y_max": 1.0},
+                            "bands": {"high_share": 0.01, "medium_share": 0.04}, "ece_bins": bundle.ECE_BINS},
+                    upstream=[ART / "selection.json", ART / f"lgbm_{codes}" / "preds.npz", ART / f"lgbm_{codes}" / "columns.json",
+                              dataset.cache_dir("main", codes)],
+                    code=["finguard.models.bundle", "finguard.models.calibration", "finguard.models.dataset"],
+                    preserve=(SERVING_BUNDLE,))
+
+
 def stage_calibrate(force: bool) -> None:
-    """Calibration and bands as a pipeline stage. Writes model_bundle_check.pkl and the comparison
-    model_bundle_check.json; the serving bundle model_bundle.pkl is only read."""
-    if _done(ART, force, SO.CALIBRATE_OUTPUTS, label="calibrate"):
+    """Calibration and bands as a pipeline stage, fitted on the validation month only.
+
+    Writes model_bundle_check.pkl every run, and the serving bundle model_bundle.pkl when there is
+    none (a clean clone). An existing serving bundle is never overwritten, even with --force: the new
+    bundle is compared with it instead. The report adds Brier score, ECE and band tables; the test
+    month's labels are read after the bundle is built, for that evaluation only."""
+    spec = calibrate_spec()
+    if _done(spec, force):
         log("calibrate: done already")
         return
+    run_id = FP.new_run_id("calibrate")
     codes = selected_codes()
     preds = load_preds(f"lgbm_{codes}")
     fs = dataset.load("main", codes)
@@ -247,34 +275,54 @@ def stage_calibrate(force: bool) -> None:
     columns = json.loads((ART / f"lgbm_{codes}" / "columns.json").read_text(encoding="utf-8"))
     serving = ART / SERVING_BUNDLE
     before = _sha256(serving) if serving.exists() else None
-    new = build_bundle(fs.builder, fs.y[preds["valid_idx"]], preds, codes, columns)   # validation labels only
+    new = bundle.build(fs.builder, fs.y[preds["valid_idx"]], preds, codes, columns)   # validation labels only
     with open(ART / CHECK_BUNDLE, "wb") as f:
         pickle.dump(new, f, protocol=pickle.HIGHEST_PROTOCOL)
-    old = None
-    if serving.exists():
-        with open(serving, "rb") as f:
-            old = pickle.load(f)
-    report = compare_bundles(new, old, preds)
-    after = _sha256(serving) if serving.exists() else None
-    if before != after:
+    written = before is None
+    if written:                                              # clean clone: the pipeline writes the serving bundle
+        tmp = serving.with_suffix(".pkl.tmp")
+        with open(tmp, "wb") as f:
+            pickle.dump(new, f, protocol=pickle.HIGHEST_PROTOCOL)
+        tmp.replace(serving)
+    with open(serving, "rb") as f:
+        old = pickle.load(f)
+    report = bundle.compare(new, old, preds)
+    after = _sha256(serving)
+    if not written and before != after:
         raise AssertionError(f"{SERVING_BUNDLE} changed while the calibrate stage ran")
-    report |= {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "model": f"lgbm_{codes}",
-               "labels_used": f"validation month only (days {config.SPLIT_DAYS['valid'][0]}-{config.SPLIT_DAYS['valid'][1]}, "
-                              f"{len(preds['valid_idx']):,} rows); test-month labels are not read",
+    report["calibration"] = bundle.evaluate(new, fs.y[preds["valid_idx"]], fs.y[preds["test_idx"]], preds)
+    report |= {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "run_id": run_id, "model": f"lgbm_{codes}",
+               "labels_used": (f"calibration and bands fitted on the validation month only (days {config.SPLIT_DAYS['valid'][0]}-"
+                               f"{config.SPLIT_DAYS['valid'][1]}, {len(preds['valid_idx']):,} rows); test-month labels read "
+                               f"afterwards for the evaluation in 'calibration.test' only"),
                "check_bundle": {"path": f"artifacts/phase2/{CHECK_BUNDLE}", "sha256": _sha256(ART / CHECK_BUNDLE)},
-               "serving_bundle": {"path": f"artifacts/phase2/{SERVING_BUNDLE}", "sha256": before, "unchanged": before == after}}
-    (ART / CHECK_REPORT).write_text(json.dumps(report, indent=1), encoding="utf-8")
-    if old is None:
-        log(f"calibrate: wrote {CHECK_BUNDLE}; no serving bundle to compare with")
+               "serving_bundle": {"path": f"artifacts/phase2/{SERVING_BUNDLE}", "sha256": after,
+                                  "written_by_this_run": written, "unchanged": written or before == after}}
+    (ART / CHECK_REPORT).write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
+    _record(spec, run_id)
+    t = report["calibration"]["test"]
+    cal = (f"test Brier {t['uncalibrated']['brier']:.4f} -> {t['isotonic']['brier']:.4f}, "
+           f"ECE {t['uncalibrated']['ece']:.4f} -> {t['isotonic']['ece']:.4f}")
+    if written:
+        log(f"calibrate: wrote the serving bundle {SERVING_BUNDLE} and {CHECK_BUNDLE}; {cal}")
     else:
         bad = [c["check"] for c in report["checks"] if not c["match"]]
         log(f"calibrate: wrote {CHECK_BUNDLE}; " + ("matches the serving bundle on every check" if not bad
-                                                     else f"DIFFERS from the serving bundle: {', '.join(bad)}"))
+                                                     else f"DIFFERS from the serving bundle: {', '.join(bad)}") + f"; {cal}")
+
+
+def lr_spec() -> FP.Stage:
+    return FP.Stage("lr", ART / "lr", SO.LR_OUTPUTS,
+                    config={"kind": "logistic_regression", "scheme": "main", "codes_as": "numeric",
+                            "split_days": split.SCHEMES["main"], "seed": config.RANDOM_SEED},
+                    upstream=[dataset.cache_dir("main", "numeric")],
+                    code=["finguard.models.linear", "finguard.models.dataset", "finguard.evaluation.metrics"])
 
 
 def stage_lr(force: bool) -> None:
     d = ART / "lr"
-    if _done(d, force, SO.LR_OUTPUTS):
+    spec = lr_spec()
+    if _done(spec, force):
         log("lr: done already")
         return
     fs = dataset.load("main", "numeric")
@@ -299,7 +347,15 @@ def stage_lr(force: bool) -> None:
             "n_indicators": len(model.prep.indicators_), "n_onehot_groups": len(model.prep.onehot_),
             "valid": ranking(fs.y[m["valid"]], preds["valid_raw"]), "test": ranking(fs.y[m["test"]], preds["test_raw"])}
     _write(d, info, preds)
+    _record(spec)
     log(f"lr: C={model.C} valid PR-AUC={info['valid']['pr_auc']:.4f} ({model.seconds:.0f}s)")
+
+
+def retrain_specs() -> list[FP.Stage]:
+    codes = selected_codes()
+    best = load_info(f"lgbm_{codes}")["best_iteration"]
+    return [fit_spec(f"retrain_seed{s}", "main", codes, True, seed=s, num_boost_round=best, early_stopping=None)
+            for s in SEEDS_RETRAIN]
 
 
 def stage_retrain(force: bool) -> None:
@@ -312,26 +368,54 @@ def stage_retrain(force: bool) -> None:
         gc.collect()
 
 
+def gap_specs() -> list[FP.Stage]:
+    codes = selected_codes()
+    return [features_spec("label_delay_30d", codes), fit_spec(f"gap_{codes}", "label_delay_30d", codes)]
+
+
 def stage_gap(force: bool) -> None:
     codes = selected_codes()
-    name = f"gap_{codes}"
-    if _done(ART / name, force, SO.fit_outputs(save_model=False)):
-        log(f"{name}: done already")
+    feat, spec = gap_specs()
+    if _done(spec, force):                                   # checked first: no feature cache is built for a finished run
+        log(f"{spec.name}: done already")
         return
-    fs = dataset.ensure("label_delay_30d", codes)
-    _fit_and_save(name, fs, force)
+    if not _done(feat, force):
+        log(f"features label_delay_30d/{codes}")
+        dataset.save(dataset.build("label_delay_30d", codes), codes)
+        _record(feat)
+    fs = dataset.load("label_delay_30d", codes)
+    _fit_and_save(spec.name, fs, force)
+
+
+def _ablation_columns(fs: dataset.FeatureSet) -> list[str]:
+    return [c for c in fs.builder.tree_columns if c not in ENTITY_FEATURES]
+
+
+def ablation_spec() -> FP.Stage:
+    codes = selected_codes()
+    return fit_spec("ablation_no_entity", "main", codes, columns=_ablation_columns(dataset.load("main", codes)))
 
 
 def stage_ablation(force: bool) -> None:
     codes = selected_codes()
     fs = dataset.load("main", codes)
-    cols = [c for c in fs.builder.tree_columns if c not in ENTITY_FEATURES]
-    _fit_and_save("ablation_no_entity", fs, force, columns=cols)
+    _fit_and_save("ablation_no_entity", fs, force, columns=_ablation_columns(fs))
+
+
+def shap_spec() -> FP.Stage:
+    codes = selected_codes()
+    up = [ART / f"lgbm_{codes}" / f for f in ("model.txt", "preds.npz", "columns.json")]
+    up += [ART / f"retrain_seed{s}" / "model.txt" for s in SEEDS_RETRAIN] + [dataset.cache_dir("main", codes)]
+    return FP.Stage("shap", ART / "shap", SO.SHAP_OUTPUTS,
+                    config={"sample": SHAP_SAMPLE, "seed": config.RANDOM_SEED, "retrain_seeds": SEEDS_RETRAIN,
+                            "bands": {"high_share": 0.01, "medium_share": 0.04}},
+                    upstream=up, code=["finguard.explain.reasons", "finguard.models.calibration", "finguard.models.dataset"])
 
 
 def stage_shap(force: bool) -> None:
     d = ART / "shap"
-    if _done(d, force, SO.SHAP_OUTPUTS, label="shap"):
+    spec = shap_spec()
+    if _done(spec, force):
         log("shap: done already")
         return
     import lightgbm as lgb
@@ -366,6 +450,7 @@ def stage_shap(force: bool) -> None:
     d.mkdir(parents=True, exist_ok=True)
     with open(d / "families.pkl", "wb") as f:
         pickle.dump(out, f, protocol=pickle.HIGHEST_PROTOCOL)
+    _record(spec)
     log("shap: done")
 
 
@@ -373,15 +458,69 @@ STAGES = {"features": stage_features, "lgbm": stage_lgbm, "select": stage_select
           "lr": stage_lr, "retrain": stage_retrain, "gap": stage_gap, "ablation": stage_ablation, "shap": stage_shap}
 
 
+def specs(stage: str) -> list[FP.Stage]:
+    """Fingerprint specifications of a stage, without running it (``--adopt``, ``--status``)."""
+    if stage == "features":
+        return [features_spec("main", c) for c in ("numeric", "category")]
+    if stage == "lgbm":
+        return [fit_spec(f"lgbm_{c}", "main", c, True) for c in ("numeric", "category")]
+    return {"select": lambda: [select_spec()], "calibrate": lambda: [calibrate_spec()], "lr": lambda: [lr_spec()],
+            "retrain": retrain_specs, "gap": gap_specs, "ablation": lambda: [ablation_spec()],
+            "shap": lambda: [shap_spec()]}[stage]()
+
+
+def adopt_all(stages: list[str], report: callable = print) -> bool:
+    """Record fingerprints for existing outputs (no rerun). False when any could not be adopted."""
+    ok = True
+    for st in stages:
+        try:
+            todo = specs(st)
+        except (OSError, KeyError, ValueError) as exc:
+            report(f"{st}: not adopted ({exc.__class__.__name__}: {exc})")
+            ok = False
+            continue
+        for spec in todo:
+            done, why = FP.adopt(spec)
+            ok &= done
+            report(f"{spec.name}: {why}")
+    return ok
+
+
+def status_all(stages: list[str], report: callable = print) -> None:
+    for st in stages:
+        try:
+            todo = specs(st)
+        except (OSError, KeyError, ValueError) as exc:
+            report(f"{st}: cannot check ({exc.__class__.__name__}: {exc})")
+            continue
+        for spec in todo:
+            try:
+                skip, why = FP.status(spec)
+                report(f"{spec.name}: {'skip' if skip else 'RUN'} - {why}")
+            except FP.StageBlocked as exc:
+                report(f"{spec.name}: BLOCKED - {exc}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", default="all", choices=["all", *STAGES])
-    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--force", action="store_true", help="recompute even when up to date (overwrites protected files)")
+    ap.add_argument("--adopt", action="store_true", help="record fingerprints for existing outputs; runs nothing")
+    ap.add_argument("--status", action="store_true", help="say what each stage would do; runs nothing")
     a = ap.parse_args()
+    names = list(STAGES) if a.stage == "all" else [a.stage]
+    if a.adopt or a.status:
+        if a.adopt:
+            raise SystemExit(0 if adopt_all(names) else 1)
+        status_all(names)
+        return
     ART.mkdir(parents=True, exist_ok=True)
-    for name, fn in STAGES.items():
-        if a.stage in ("all", name):
-            fn(a.force)
+    try:
+        for name in names:
+            STAGES[name](a.force)
+    except FP.StageBlocked as exc:
+        log(f"STOPPED: {exc}")
+        raise SystemExit(2)
     log("phase 2 pipeline finished")
 
 

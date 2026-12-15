@@ -125,7 +125,11 @@ def fit_outputs(save_model: bool) -> dict:
 LR_OUTPUTS = {"info.json": INFO, "preds.npz": ("npz", PREDS), "coefficients.csv": "csv"}
 SHAP_OUTPUTS = {"families.pkl": "pickle"}
 FEATURE_OUTPUTS = {"X.npy": "npy", "meta.pkl": "pickle", "summary.json": "json"}
-CALIBRATE_OUTPUTS = {"model_bundle_check.pkl": "pickle", "model_bundle_check.json": ("json", ("match", "checks"))}
+CALIBRATE_OUTPUTS = {"model_bundle.pkl": "pickle", "model_bundle_check.pkl": "pickle",          # in artifacts/phase2
+                     "model_bundle_check.json": ("json", ("match", "checks", "calibration"))}
+GROUPS_OUTPUTS = {"phase2_feature_groups.csv": "csv", "phase2_identity_groups.csv": "csv",          # in reports/tables
+                  "phase2_entity_groups_v2.csv": "csv", "phase2_groups_check.json": ("json", ("checks", "passed"))}
+VARIANTS_OUTPUTS = {"phase2_variants.csv": "csv", "phase2_variants.json": ("json", ("variants",))}  # in reports/tables
 
 PHASE2B_OUTPUTS = {
     "novelty": {"info.json": "json", "preds.npz": ("npz", ("combined_test_raw",))},

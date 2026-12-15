@@ -1,0 +1,62 @@
+{
+ "schema": 1,
+ "stage": "features_main_category",
+ "run_id": "features_main_category-20261215T153152-72e20b9c",
+ "created": "2026-12-15 15:31:52",
+ "adopted": true,
+ "directory": "data/processed/main_category",
+ "outputs": {
+  "X.npy": "944487d7fe7e0072cebcb7d85e0f2fdcb83f401875f4c23418533472bc249f62",
+  "meta.pkl": "8af4dd76a49f35ec0bea4d1076e7dbeac3f347921acb2add5d51e3ab2a5a2766",
+  "summary.json": "944a355065c0d720d9eb928c940f89b0b2fb7df10e9d0925fae70314beaccde3"
+ },
+ "config": {
+  "scheme": "main",
+  "codes_as": "category",
+  "split_days": {
+   "train": [
+    0,
+    120
+   ],
+   "valid": [
+    121,
+    151
+   ],
+   "test": [
+    152,
+    181
+   ]
+  }
+ },
+ "config_sha256": "5c83056dd0f53d12399ccdc3ed2a100a1d11ff4c02fba10670fa115579f5f516",
+ "upstream": {
+  "data/interim/train.parquet": "05c5baa98871a5467187b6666171e1a5dc54c691d2c9247e024834fcd8c74d21"
+ },
+ "code": {
+  "src/finguard/__init__.py": "a5a0a69162cb1645aa77e82f7e17e7b625464c999a1b5aaf37c27efbfcc74c5b",
+  "src/finguard/config.py": "5176eca1e661058f641122197c3ebc56205ce6c936f95c280ac9a83320a2edd0",
+  "src/finguard/data/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/data/ingest.py": "2f89f05135d29b5ceb23af3786766b41cdae2dd81eea608cdf340376b66f0224",
+  "src/finguard/data/schema.py": "f947793c0ecd9a527d2d769c1d2fd952f29a42be518558445008c8765e4a2636",
+  "src/finguard/eda/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/eda/missingness.py": "cc8ab5067e038f90607c2d35a580a4ef902dd7c02129fbd41d9504be22d71ff5",
+  "src/finguard/features/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/features/build.py": "616ee53fd7404796904f4f3690decf30ea0be2057698ee43294cbec9e1172a78",
+  "src/finguard/features/normalize.py": "232e60e4109b060dee00ade7d35cba5cbb336d3b2cddc0d576af82ec6e426ab0",
+  "src/finguard/features/proxy_entity.py": "be9eba000d759568bf0a82854a224a12da5f2e636a77317dbdf144da952fcc48",
+  "src/finguard/models/__init__.py": "64e4c712d491e7736f917b522e2d491173f0e18f2106f162864b9d677347f708",
+  "src/finguard/models/dataset.py": "bb09ca655dab32d85931b6dfe0469c76eabcd559a37cf92befbc7e026e7f9409",
+  "src/finguard/split.py": "671c12f117af0f21cf39714f7e9f5a3f6d6bd2da5025c1b0d9689115887db04d"
+ },
+ "environment": {
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "lightgbm": "4.6.0"
+  }
+ }
+}

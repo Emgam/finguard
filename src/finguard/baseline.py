@@ -246,10 +246,46 @@ def training_config() -> dict:
     params = dict(lgbm.BASE_PARAMS)
     return {"lightgbm_params": params, "lightgbm_threads": params["num_threads"],
             "FINGUARD_THREADS": os.environ.get("FINGUARD_THREADS"),
-            "num_boost_round": sig["num_boost_round"].default, "early_stopping_rounds": sig["early_stopping"].default,
+            "num_boost_round": sig["num_boost_round"].default if "num_boost_round" in sig else None,
+            "early_stopping_rounds": sig["early_stopping"].default if "early_stopping" in sig else None,
             "seeds": {"seed": config.RANDOM_SEED, "bagging_seed": config.RANDOM_SEED + 1,
                       "feature_fraction_seed": config.RANDOM_SEED + 2, "data_random_seed": config.RANDOM_SEED + 3},
             "split_days": {k: list(v) for k, v in config.SPLIT_DAYS.items()}}
+
+
+RAG_PACKAGES = ("sentence-transformers", "transformers", "tokenizers", "torch", "huggingface-hub")
+
+
+def rag_config() -> dict:
+    """What the retrieval results depend on besides the corpus: packages, model names and revisions,
+    chunking and fusion settings. A model without a pinned revision is reported as such."""
+    import importlib
+    out: dict = {"packages": {p: _version(p) for p in RAG_PACKAGES}}
+    try:
+        chunk = importlib.import_module("finguard.rag.chunk")
+        retrieve = importlib.import_module("finguard.rag.retrieve")
+        index = importlib.import_module("finguard.rag.index")
+    except Exception as exc:                                     # the RAG modules are optional in some installs
+        return out | {"error": f"{exc.__class__.__name__}: {exc}"}
+    out["chunking"] = {k: getattr(chunk, k) for k in ("TARGET", "MAX_TOKENS", "MIN_TOKENS", "OVERLAP", "MERGE_BELOW") if hasattr(chunk, k)}
+    out["retrieval"] = {"rrf_k": getattr(retrieve, "RRF_K", None), "candidates": getattr(retrieve, "CANDIDATES", None),
+                        "variants": list(getattr(retrieve, "VARIANTS", ()))}
+    emb = getattr(index, "EMBEDDER_MODEL", "intfloat/multilingual-e5-small")
+    out["models"] = {"embedder": {"name": emb, "revision": getattr(index, "EMBEDDER_REVISION", None)},
+                     "reranker": {"name": os.environ.get("FINGUARD_RERANKER") or getattr(retrieve, "RERANKER_MODEL", None),
+                                  "revision": getattr(retrieve, "RERANKER_REVISION", None)}}
+    unpinned = [k for k, m in out["models"].items() if m["name"] and not m["revision"]]
+    out["unpinned_models"] = unpinned
+    return out
+
+
+def seeds() -> dict:
+    """Every fixed seed a reported number depends on."""
+    from finguard import phase2
+    return {"lightgbm": training_config()["seeds"], "retrain_seeds": list(phase2.SEEDS_RETRAIN),
+            "shap_sample": {"seed": config.RANDOM_SEED, "rows": phase2.SHAP_SAMPLE},
+            "bootstrap": {"seed": 0, "resamples": 1000, "note": "evaluation.metrics.bootstrap / paired_difference default"},
+            "random_seed": config.RANDOM_SEED}
 
 
 def environment_summary() -> dict:
@@ -264,7 +300,8 @@ def environment(verified_model: Path | None = None) -> dict:
     reqs = list(p["dependencies"]) + [r for g in LOCK_GROUPS for r in p.get("optional-dependencies", {}).get(g, [])]
     found, missing = closure(reqs)
     env = {"captured": time.strftime("%Y-%m-%d %H:%M:%S"), **environment_summary(),
-           "training": training_config(), "locked": {n: v for n, v in sorted(found.values(), key=lambda nv: nv[0].lower())},
+           "training": training_config(), "seeds": seeds(), "rag": rag_config(),
+           "locked": {n: v for n, v in sorted(found.values(), key=lambda nv: nv[0].lower())},
            "from_source_checkouts": sorted((n for n, _ in found.values() if from_source(n)), key=str.lower),
            "not_installed": missing}
     if verified_model is not None:
@@ -302,14 +339,19 @@ def lock_text(env: dict) -> str:
                  "# LightGBM is compiled code: after installing the wheel, retrain and compare the model SHA-256."]
     if env["not_installed"]:
         head.append("# Not installed in that environment, so not pinned: " + ", ".join(env["not_installed"]))
-    lines = [f"{n}=={ver}" for n, ver in env["locked"].items()]
+    lines = [f"{n}=={ver}" + (f"; {PLATFORM_MARKERS[n.lower()]}" if n.lower() in PLATFORM_MARKERS else "")
+             for n, ver in env["locked"].items()]
     return "\n".join(head + [""] + lines) + "\n"
+
+
+# Packages that exist on some systems only: pinned with a marker so the lock installs everywhere.
+PLATFORM_MARKERS = {"uvloop": 'sys_platform != "win32"'}
 
 
 def read_lock(path: Path = LOCK) -> dict[str, str]:
     out = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
+        line = line.split("#", 1)[0].split(";", 1)[0].strip()
         if "==" in line:
             n, v = line.split("==", 1)
             out[n.strip()] = v.strip()

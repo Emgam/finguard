@@ -133,14 +133,17 @@ print("saved phase2_results.json, phase2_bands.csv, phase2_reliability.csv, phas
 # %% [markdown]
 # ### Model bundle for Phase 3
 # Everything needed to score a new transaction the same way: the fitted feature builder,
-# the LightGBM model file, the isotonic calibrator and the frozen band thresholds.
+# the LightGBM model file, the isotonic calibrator and the frozen band thresholds. The pipeline
+# builds it (`python -m finguard.phase2 --stage calibrate`, from the same validation-month scores
+# and labels) and writes `artifacts/phase2/model_bundle.pkl` when there is none; this notebook only
+# checks that the served bundle matches the calibration and bands computed above.
 
 # %%
 import pickle
-bundle = {"builder": fs.builder, "model_file": f"artifacts/phase2/lgbm_{codes}/model.txt",
-          "columns": json.loads((phase2.ART / f"lgbm_{codes}" / "columns.json").read_text(encoding="utf-8")),
-          "isotonic": iso, "bands": bands, "codes_as": codes,
-          "note": "proxy entity = card1 + addr1 + first-seen day; heuristic grouping, not a customer"}
-with open(phase2.ART / "model_bundle.pkl", "wb") as f:
-    pickle.dump(bundle, f, protocol=pickle.HIGHEST_PROTOCOL)
-print("saved artifacts/phase2/model_bundle.pkl")
+with open(phase2.ART / "model_bundle.pkl", "rb") as f:
+    served = pickle.load(f)
+here = phase2.build_bundle(fs.builder, y_va, main, codes,
+                           json.loads((phase2.ART / f"lgbm_{codes}" / "columns.json").read_text(encoding="utf-8")))
+check = phase2.compare_bundles(here, served, main)
+print("serving bundle matches this notebook's calibration and bands:", check["match"])
+assert check["match"], [c for c in check["checks"] if not c["match"]]

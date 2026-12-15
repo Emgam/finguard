@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "stage": "select",
+ "run_id": "select-20261215T153153-0655171d",
+ "created": "2026-12-15 15:31:53",
+ "adopted": true,
+ "directory": "artifacts/phase2",
+ "outputs": {
+  "selection.json": "f4ca1f2b7ec2fc82a8c98fd8d174737cb101bc393ce234d84308e95e0ca9fdd8"
+ },
+ "config": {
+  "rule": "higher validation PR-AUC; test month not used",
+  "candidates": [
+   "numeric",
+   "category"
+  ]
+ },
+ "config_sha256": "ff88580e449ffa0861b5246838fe05fa7e18e260384a3ad39c79970dc42d4165",
+ "upstream": {
+  "artifacts/phase2/lgbm_numeric/info.json": "abf8b823daff510a86910b21e147403c6d6bb93b1dda51a29125d543784789e2",
+  "artifacts/phase2/lgbm_category/info.json": "38d4945acf561f6e8022fd1e84e01c592167654b0b0fb40714a06c925ed82c23"
+ },
+ "code": {},
+ "environment": {
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "lightgbm": "4.6.0"
+  }
+ }
+}

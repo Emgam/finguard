@@ -52,9 +52,140 @@
    "detail": "identical fitted state"
   }
  ],
- "created": "2026-11-23 14:20:26",
+ "calibration": {
+  "ece_bins": 10,
+  "ece_binning": "equal-count bins of the ranked probability",
+  "thresholds_raw": {
+   "high": 2.4999231305913585,
+   "medium": -4.527484011038993
+  },
+  "thresholds_calibrated": {
+   "high": 0.8711340206185567,
+   "medium": 0.11009174311926606
+  },
+  "planned_shares": {
+   "high": 0.01,
+   "medium": 0.04
+  },
+  "validation": {
+   "rows": 87551,
+   "frauds": 2948,
+   "uncalibrated": {
+    "brier": 0.019417863224646923,
+    "ece": 0.01645866238838263,
+    "mean_predicted": 0.0172131403323173,
+    "observed_rate": 0.03367180272069994,
+    "brier_constant_rate": 0.032538012422238194
+   },
+   "isotonic": {
+    "brier": 0.0173648698227107,
+    "ece": 0.00046373859765694455,
+    "mean_predicted": 0.03367180272069994,
+    "observed_rate": 0.03367180272069994,
+    "brier_constant_rate": 0.032538012422238194
+   },
+   "bands": [
+    {
+     "band": "High",
+     "n": 876,
+     "frauds": 818,
+     "mean_calibrated_p": 0.9343783834674951,
+     "share_of_rows": 0.010005596737901338,
+     "fraud_rate": 0.9337899543378996,
+     "lo": 0.9153570071411214,
+     "hi": 0.9484348390275525,
+     "share_of_frauds": 0.2774762550881954,
+     "planned_share": 0.01
+    },
+    {
+     "band": "Medium",
+     "n": 3502,
+     "frauds": 1232,
+     "mean_calibrated_p": 0.3529197324542979,
+     "share_of_rows": 0.03999954312343663,
+     "fraud_rate": 0.35179897201599086,
+     "lo": 0.3361530731727967,
+     "hi": 0.36776965967400393,
+     "share_of_frauds": 0.417910447761194,
+     "planned_share": 0.04
+    },
+    {
+     "band": "Low",
+     "n": 83173,
+     "frauds": 898,
+     "mean_calibrated_p": 0.01074338587074559,
+     "share_of_rows": 0.9499948601386621,
+     "fraud_rate": 0.010796772991235137,
+     "lo": 0.010116668483901298,
+     "hi": 0.011522066113109417,
+     "share_of_frauds": 0.3046132971506106,
+     "planned_share": 0.95
+    }
+   ],
+   "note": "in-sample: the calibrator and bands were fitted here"
+  },
+  "test": {
+   "rows": 85430,
+   "frauds": 2994,
+   "uncalibrated": {
+    "brier": 0.0221321448688862,
+    "ece": 0.017775763434070304,
+    "mean_predicted": 0.01727047325093497,
+    "observed_rate": 0.03504623668500527,
+    "brier_constant_rate": 0.03381799797922386
+   },
+   "isotonic": {
+    "brier": 0.020823114106381088,
+    "ece": 0.004086095634030508,
+    "mean_predicted": 0.036391044668265315,
+    "observed_rate": 0.03504623668500527,
+    "brier_constant_rate": 0.03381799797922386
+   },
+   "bands": [
+    {
+     "band": "High",
+     "n": 794,
+     "frauds": 715,
+     "mean_calibrated_p": 0.9389213738282413,
+     "share_of_rows": 0.009294158960552499,
+     "fraud_rate": 0.9005037783375315,
+     "lo": 0.8777156771404377,
+     "hi": 0.9194350354822183,
+     "share_of_frauds": 0.23881095524382098,
+     "planned_share": 0.01
+    },
+    {
+     "band": "Medium",
+     "n": 4003,
+     "frauds": 1227,
+     "mean_calibrated_p": 0.3497837476160387,
+     "share_of_rows": 0.046857075968629286,
+     "fraud_rate": 0.30652010991756184,
+     "lo": 0.29242857429469327,
+     "hi": 0.3209826471521441,
+     "share_of_frauds": 0.40981963927855714,
+     "planned_share": 0.04
+    },
+    {
+     "band": "Low",
+     "n": 80633,
+     "frauds": 1052,
+     "mean_calibrated_p": 0.011945469391976977,
+     "share_of_rows": 0.9438487650708182,
+     "fraud_rate": 0.013046767452531843,
+     "lo": 0.012286393228981311,
+     "hi": 0.013853539315202066,
+     "share_of_frauds": 0.3513694054776219,
+     "planned_share": 0.95
+    }
+   ],
+   "note": "evaluation only: nothing was fitted or chosen here"
+  }
+ },
+ "created": "2026-12-15 15:32:14",
+ "run_id": "calibrate-20261215T153213-aba2b0b6",
  "model": "lgbm_numeric",
- "labels_used": "validation month only (days 121-151, 87,551 rows); test-month labels are not read",
+ "labels_used": "calibration and bands fitted on the validation month only (days 121-151, 87,551 rows); test-month labels read afterwards for the evaluation in 'calibration.test' only",
  "check_bundle": {
   "path": "artifacts/phase2/model_bundle_check.pkl",
   "sha256": "8d4ef2f4c8dc7bdd9dc9661f779ffadf99e12dd023c010ccaadc300a65be6c04"
@@ -62,6 +193,7 @@
  "serving_bundle": {
   "path": "artifacts/phase2/model_bundle.pkl",
   "sha256": "c50b6ebe1d39bb1a801931bddd55f8a9adee7bd5819f869802e4acc343ceb42c",
+  "written_by_this_run": false,
   "unchanged": true
  }
 }

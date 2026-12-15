@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "stage": "groups",
+ "run_id": "groups-20261215T153209-4ff96786",
+ "created": "2026-12-15 15:32:09",
+ "adopted": true,
+ "directory": "reports/tables",
+ "outputs": {
+  "phase2_feature_groups.csv": "9493e38ff6743ed52efa7df7f773704fe5addeebcf75f5bb98f5cbea8e78cc55",
+  "phase2_identity_groups.csv": "d7f6e470692e657d600aff3bc1530b9f76cd8b0be4cfa5915f731ce005d88b9e",
+  "phase2_entity_groups_v2.csv": "5270520b51a1c5f0cc0cf27e10904f9653a65e8acc8b750b0dcd1c19b2749ebb",
+  "phase2_groups_check.json": "287f9a981688adae5e76fd5ac60533d17db96956e10f660fea9f23f24b915032"
+ },
+ "config": {
+  "model": "lgbm_numeric",
+  "bootstrap": {
+   "B": 1000,
+   "seed": 0,
+   "blocks": "proxy entity"
+  },
+  "identity_labels": [
+   "with an identity record",
+   "without an identity record"
+  ],
+  "entity_status": [
+   "never seen in training, first transaction",
+   "never seen in training, earlier transactions",
+   "seen in training, no fraud label",
+   "seen in training, had a fraud label",
+   "no entity key (card1, addr1 or D1 missing)"
+  ],
+  "train_days": [
+   0,
+   120
+  ]
+ },
+ "config_sha256": "e50babdbc0718710bd7fb16e1999146d43c91fa228e70834a2824e3084444174",
+ "upstream": {
+  "artifacts/phase2/selection.json": "f4ca1f2b7ec2fc82a8c98fd8d174737cb101bc393ce234d84308e95e0ca9fdd8",
+  "artifacts/phase2/lgbm_numeric/preds.npz": "405873e9cf2c00b0301f9ed0fab3da26b2275e0e1d9f8ce7e1118cad73d12ee5",
+  "data/processed/main_numeric/X.npy": "74455823c7fd2ff4a5394715f4fe107b57c5e4a4936a0d3ac02b66fd1a29929c",
+  "data/processed/main_numeric/meta.pkl": "9c9307d3e02598a1c7e6ee8f5097ed264cca5772d44d2604169f40f01214506f",
+  "data/processed/main_numeric/summary.json": "49017f84a487d440902ae50af1f7b100916bb2239ac994e6596e76ac76c3fc46",
+  "reports/tables/phase2_entity_groups.csv": "cd5314c8818ae9db1b97a3bfecd55fcc15b5158d8627811cc21dfd05c79948d8"
+ },
+ "code": {
+  "src/finguard/__init__.py": "a5a0a69162cb1645aa77e82f7e17e7b625464c999a1b5aaf37c27efbfcc74c5b",
+  "src/finguard/config.py": "5176eca1e661058f641122197c3ebc56205ce6c936f95c280ac9a83320a2edd0",
+  "src/finguard/data/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/data/schema.py": "f947793c0ecd9a527d2d769c1d2fd952f29a42be518558445008c8765e4a2636",
+  "src/finguard/eda/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/eda/missingness.py": "cc8ab5067e038f90607c2d35a580a4ef902dd7c02129fbd41d9504be22d71ff5",
+  "src/finguard/eda/style.py": "91b87c1acc248b0290fe21058eeedd7c44a2ddcd2422c8c399078733cba59f1a",
+  "src/finguard/evaluation/__init__.py": "46ba473c7c5802b87caa6c772179ad8da20043a29ef9dd2fda1f8f8bfabb30ab",
+  "src/finguard/evaluation/metrics.py": "dcc094659bc69af1e8404379ec3f5151543fc560e6baa7f3f890fce1113b904e",
+  "src/finguard/features/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/features/build.py": "616ee53fd7404796904f4f3690decf30ea0be2057698ee43294cbec9e1172a78",
+  "src/finguard/features/normalize.py": "232e60e4109b060dee00ade7d35cba5cbb336d3b2cddc0d576af82ec6e426ab0",
+  "src/finguard/features/proxy_entity.py": "be9eba000d759568bf0a82854a224a12da5f2e636a77317dbdf144da952fcc48",
+  "src/finguard/phase2_eval.py": "1e415a61ac4114cfbb179f92d29345356dff8b339c1ce1bfad9e30392d3ac6db"
+ },
+ "environment": {
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "lightgbm": "4.6.0"
+  }
+ }
+}

@@ -1,0 +1,3 @@
+run_id,experiment,family,created,n_features,best_iteration,valid_pr_auc,test_pr_auc,config_sha256
+label_history_30d-20261215T183755-47ac7936,label_history_30d,improvement,2026-12-15 18:37:55,477,505,0.704876,0.6475,f7bde25bf088e3db1765bd15dd78f470425d9efacdb4271d001ddb42438e8ace
+label_history_60d-20261215T184110-94b9050e,label_history_60d,improvement,2026-12-15 18:41:10,477,919,0.684112,0.612654,543bf6a3e449285bb212560750652d53a8898ee08177ef0c4769d481f8fbdd7f

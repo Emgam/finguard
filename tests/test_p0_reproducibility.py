@@ -104,23 +104,30 @@ def _stub_training(monkeypatch, tmp_path):
     monkeypatch.setattr(phase2, "_score_split", lambda model, fs: {"valid_idx": np.arange(4), "valid_raw": np.linspace(0, 1, 4),
                                                                     "test_idx": np.arange(4), "test_raw": np.linspace(0, 1, 4)})
     y = np.array([0, 1, 0, 1], dtype="int8")
-    fs = SimpleNamespace(scheme="main", y=y, masks={"valid": np.ones(4, bool), "test": np.ones(4, bool)})
+    monkeypatch.setattr(dataset, "PROCESSED_DIR", tmp_path / "processed")
+    fs = SimpleNamespace(scheme="main", y=y, masks={"valid": np.ones(4, bool), "test": np.ones(4, bool)},
+                         builder=SimpleNamespace(codes_as="numeric"))
     return calls, fs
 
 
-def test_fit_and_save_skips_only_complete_stages_and_obeys_force(monkeypatch, tmp_path):
+def test_fit_and_save_skips_only_complete_fingerprinted_stages_and_obeys_force(monkeypatch, tmp_path):
+    """Phase A: complete outputs are not enough; the run that wrote them must have been fingerprinted."""
     calls, fs = _stub_training(monkeypatch, tmp_path)
-    write_fit(tmp_path / "lgbm_numeric")                                       # complete
+    write_fit(tmp_path / "lgbm_numeric")                                       # complete, but no fingerprint: unknown origin
     phase2._fit_and_save("lgbm_numeric", fs, force=False, save_model=True)
-    assert calls == []
+    assert len(calls) == 1
+    phase2._fit_and_save("lgbm_numeric", fs, force=False, save_model=True)    # fingerprinted: skipped
+    assert len(calls) == 1
     (tmp_path / "lgbm_numeric" / "model.txt").unlink()                         # model file gone: retrain
     phase2._fit_and_save("lgbm_numeric", fs, force=False, save_model=True)
-    assert len(calls) == 1 and (tmp_path / "lgbm_numeric" / "model.txt").exists()
+    assert len(calls) == 2 and (tmp_path / "lgbm_numeric" / "model.txt").exists()
     (tmp_path / "lgbm_numeric" / "preds.npz").unlink()                         # predictions gone: retrain
     phase2._fit_and_save("lgbm_numeric", fs, force=False, save_model=True)
-    assert len(calls) == 2 and SO.complete(tmp_path / "lgbm_numeric", SO.fit_outputs(True))
+    assert len(calls) == 3 and SO.complete(tmp_path / "lgbm_numeric", SO.fit_outputs(True))
     phase2._fit_and_save("lgbm_numeric", fs, force=True, save_model=True)    # --force: retrain although complete
-    assert len(calls) == 3
+    assert len(calls) == 4
+    phase2._fit_and_save("lgbm_numeric", fs, force=False, save_model=True, seed=3)   # configuration changed: retrain
+    assert len(calls) == 5 and calls[-1]["seed"] == 3
 
 
 def test_command_line_force_reaches_every_stage(monkeypatch, tmp_path):
@@ -145,22 +152,38 @@ def test_feature_cache_without_meta_is_rebuilt(monkeypatch, tmp_path):
     built = []
     monkeypatch.setattr(phase2.dataset, "build", lambda scheme, codes: built.append(codes) or SimpleNamespace())
     monkeypatch.setattr(phase2, "_check_contract", lambda fs, codes: None)
-    monkeypatch.setattr(phase2.dataset, "save", lambda fs, codes: None)
+
+    def save(fs, codes):                                                        # what dataset.save writes
+        out = tmp_path / f"main_{codes}"
+        out.mkdir(exist_ok=True)
+        np.save(out / "X.npy", np.zeros((2, 2), dtype="float32"))
+        (out / "meta.pkl").write_bytes(pickle.dumps({"columns": ["a", "b"]}))
+        (out / "summary.json").write_text("{}")
+    monkeypatch.setattr(phase2.dataset, "save", save)
     phase2.stage_features(force=False)
+    assert built == ["numeric", "category"]
+    phase2.stage_features(force=False)                                          # rebuilt and fingerprinted: skipped
     assert built == ["numeric", "category"]
 
 
 def test_phase2b_resume_check(monkeypatch, tmp_path):
+    from finguard import config as C
+    from finguard import fingerprint as FP
     monkeypatch.setattr(phase2b, "ART", tmp_path)
+    monkeypatch.setattr(dataset, "PROCESSED_DIR", tmp_path / "processed")
+    monkeypatch.setattr(C, "INTERIM_DIR", tmp_path / "interim")
     nov = tmp_path / "novelty"
     nov.mkdir()
     (nov / "info.json").write_text(json.dumps({"combiner": {}}))
     assert not phase2b._done(nov, force=False)                                  # predictions missing
     np.savez_compressed(nov / "preds.npz", flag_new_device=np.zeros(3), combined_test_raw=np.zeros(3))
+    assert not phase2b._done(nov, force=False)                                  # complete, never fingerprinted
+    FP.record(phase2b.spec("novelty"))
     assert phase2b._done(nov, force=False) and not phase2b._done(nov, force=True)
     lrv = tmp_path / "lr_variants"
     lrv.mkdir()
     (lrv / "info.json").write_text(json.dumps({"variants": []}))
+    FP.record(phase2b.spec("lr_variants"))
     assert phase2b._done(lrv, force=False)                                      # writes no predictions by design
     ifo = tmp_path / "iforest"
     ifo.mkdir()
@@ -190,6 +213,7 @@ def _calibration_world(tmp_path, monkeypatch, seed: int = 0, test_label_seed: in
     builder = FeatureBuilder(fit_days=(0, 40)).fit(_synthetic.frame(n=800, days=60))
     fs = SimpleNamespace(y=y, masks=m, builder=builder)
     monkeypatch.setattr(phase2.dataset, "load", lambda scheme, codes: fs)
+    monkeypatch.setattr(dataset, "PROCESSED_DIR", tmp_path / "processed")
     return fs, preds, columns
 
 
@@ -241,12 +265,21 @@ def test_calibrate_reports_a_different_serving_bundle(tmp_path, monkeypatch):
     assert report["match"] is False and "band thresholds (raw score)" in failed
 
 
-def test_calibrate_without_a_serving_bundle(tmp_path, monkeypatch):
-    _calibration_world(tmp_path, monkeypatch)
-    phase2.stage_calibrate(force=True)
+def test_calibrate_writes_the_serving_bundle_on_a_clean_clone(tmp_path, monkeypatch):
+    """Phase A: the pipeline, not notebook 06, produces the serving bundle when there is none."""
+    fs, preds, columns = _calibration_world(tmp_path, monkeypatch)
+    phase2.stage_calibrate(force=False)
+    serving = tmp_path / phase2.SERVING_BUNDLE
     report = json.loads((tmp_path / phase2.CHECK_REPORT).read_text())
-    assert report["match"] is False and "no serving bundle" in report["note"]
-    assert not (tmp_path / phase2.SERVING_BUNDLE).exists()
+    assert serving.exists() and report["serving_bundle"]["written_by_this_run"] and report["match"] is True
+    with open(serving, "rb") as f:
+        written = pickle.load(f)
+    nb = _notebook_bundle(fs, preds, columns)
+    assert phase2.compare_bundles(written, nb, preds)["match"]                 # the same bundle notebook 06 wrote
+    before = sha(serving)
+    phase2.stage_calibrate(force=True)                                          # --force never overwrites it
+    assert sha(serving) == before
+    assert not json.loads((tmp_path / phase2.CHECK_REPORT).read_text())["serving_bundle"]["written_by_this_run"]
 
 
 def test_build_bundle_takes_validation_labels_only():

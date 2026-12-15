@@ -10,7 +10,10 @@
 # First time on a machine that already has the outputs (no retraining):
 #   python -m finguard.mlops pipeline                 # which stages have all their outputs
 #   python -m finguard.mlops pipeline --commit        # dvc commit -f those stages, then dvc status
-# There is no DVC remote: the cache is local (.dvc/cache) and `dvc push` has nowhere to go.
+# There is no default DVC remote: the cache is local (.dvc/cache) until one is added (README, "DVC remote").
+# Outputs of the model stages are `persist: true`: dvc never deletes them before a stage runs, and the
+# stage itself decides from its fingerprint (finguard.fingerprint) whether to rerun, skip, or stop
+# because a protected baseline file would be overwritten. On a clean clone: FINGUARD_REPRODUCE=1 dvc repro.
 # The phase2 stages assume the selected encoding is "numeric" (artifacts/phase2/selection.json).
 
 stages:
@@ -97,18 +100,26 @@ stages:
       - src/finguard/models/lgbm.py
       - src/finguard/phase2.py
     outs:
-      - artifacts/phase2/lgbm_numeric/model.txt
-      - artifacts/phase2/lgbm_numeric/preds.npz
+      - artifacts/phase2/lgbm_numeric/model.txt:
+          persist: true
+      - artifacts/phase2/lgbm_numeric/preds.npz:
+          persist: true
       - artifacts/phase2/lgbm_numeric/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/lgbm_numeric/columns.json:
           cache: false
-      - artifacts/phase2/lgbm_category/model.txt
-      - artifacts/phase2/lgbm_category/preds.npz
+          persist: true
+      - artifacts/phase2/lgbm_category/model.txt:
+          persist: true
+      - artifacts/phase2/lgbm_category/preds.npz:
+          persist: true
       - artifacts/phase2/lgbm_category/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/lgbm_category/columns.json:
           cache: false
+          persist: true
 
   select:
     desc: code encoding chosen on validation PR-AUC only
@@ -119,22 +130,53 @@ stages:
     outs:
       - artifacts/phase2/selection.json:
           cache: false
+          persist: true
 
   calibrate:
-    desc: isotonic calibration and risk bands on the validation month (notebook 06's logic) written to a check bundle and compared with the serving bundle, which is only read
-    cmd: python -m finguard.phase2 --stage calibrate --force
+    desc: isotonic calibration and risk bands fitted on the validation month; writes the serving bundle when there is none (never overwrites one) and the calibration report (Brier, ECE, bands; test month evaluation only)
+    cmd: python -m finguard.phase2 --stage calibrate
     deps:
       - artifacts/phase2/selection.json
       - artifacts/phase2/lgbm_numeric/preds.npz
       - artifacts/phase2/lgbm_numeric/columns.json
-      - artifacts/phase2/model_bundle.pkl
       - data/processed/main_numeric
+      - src/finguard/models/bundle.py
       - src/finguard/models/calibration.py
       - src/finguard/phase2.py
     outs:
-      - artifacts/phase2/model_bundle_check.pkl
+      - artifacts/phase2/model_bundle.pkl:
+          persist: true
+      - artifacts/phase2/model_bundle_check.pkl:
+          persist: true
       - artifacts/phase2/model_bundle_check.json:
           cache: false
+          persist: true
+
+  groups:
+    desc: P1 - input groups, and test metrics by identity presence and by proxy-entity status, from saved predictions (no training)
+    cmd: python -m finguard.phase2_eval --stage groups --force
+    deps:
+      - artifacts/phase2/selection.json
+      - artifacts/phase2/lgbm_numeric/preds.npz
+      - data/processed/main_numeric
+      - reports/tables/phase2_entity_groups.csv
+      - src/finguard/evaluation/metrics.py
+      - src/finguard/features/build.py
+      - src/finguard/phase2.py
+      - src/finguard/phase2_eval.py
+    outs:
+      - reports/tables/phase2_feature_groups.csv:
+          cache: false
+          persist: true
+      - reports/tables/phase2_identity_groups.csv:
+          cache: false
+          persist: true
+      - reports/tables/phase2_entity_groups_v2.csv:
+          cache: false
+          persist: true
+      - reports/tables/phase2_groups_check.json:
+          cache: false
+          persist: true
 
   lr:
     desc: logistic-regression baseline
@@ -143,11 +185,14 @@ stages:
       - data/processed/main_numeric
       - src/finguard/models/linear.py
     outs:
-      - artifacts/phase2/lr/preds.npz
+      - artifacts/phase2/lr/preds.npz:
+          persist: true
       - artifacts/phase2/lr/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/lr/coefficients.csv:
           cache: false
+          persist: true
 
   retrain:
     desc: the selected configuration retrained with five other seeds (stability)
@@ -158,36 +203,56 @@ stages:
       - data/processed/main_numeric
       - src/finguard/models/lgbm.py
     outs:
-      - artifacts/phase2/retrain_seed1/model.txt
-      - artifacts/phase2/retrain_seed1/preds.npz
+      - artifacts/phase2/retrain_seed1/model.txt:
+          persist: true
+      - artifacts/phase2/retrain_seed1/preds.npz:
+          persist: true
       - artifacts/phase2/retrain_seed1/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/retrain_seed1/columns.json:
           cache: false
-      - artifacts/phase2/retrain_seed2/model.txt
-      - artifacts/phase2/retrain_seed2/preds.npz
+          persist: true
+      - artifacts/phase2/retrain_seed2/model.txt:
+          persist: true
+      - artifacts/phase2/retrain_seed2/preds.npz:
+          persist: true
       - artifacts/phase2/retrain_seed2/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/retrain_seed2/columns.json:
           cache: false
-      - artifacts/phase2/retrain_seed3/model.txt
-      - artifacts/phase2/retrain_seed3/preds.npz
+          persist: true
+      - artifacts/phase2/retrain_seed3/model.txt:
+          persist: true
+      - artifacts/phase2/retrain_seed3/preds.npz:
+          persist: true
       - artifacts/phase2/retrain_seed3/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/retrain_seed3/columns.json:
           cache: false
-      - artifacts/phase2/retrain_seed4/model.txt
-      - artifacts/phase2/retrain_seed4/preds.npz
+          persist: true
+      - artifacts/phase2/retrain_seed4/model.txt:
+          persist: true
+      - artifacts/phase2/retrain_seed4/preds.npz:
+          persist: true
       - artifacts/phase2/retrain_seed4/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/retrain_seed4/columns.json:
           cache: false
-      - artifacts/phase2/retrain_seed5/model.txt
-      - artifacts/phase2/retrain_seed5/preds.npz
+          persist: true
+      - artifacts/phase2/retrain_seed5/model.txt:
+          persist: true
+      - artifacts/phase2/retrain_seed5/preds.npz:
+          persist: true
       - artifacts/phase2/retrain_seed5/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/retrain_seed5/columns.json:
           cache: false
+          persist: true
 
   gap:
     desc: label-delay run (training days 0-90 only)
@@ -200,9 +265,12 @@ stages:
     outs:
       - data/processed/label_delay_30d_numeric:
           cache: false
-      - artifacts/phase2/gap_numeric/preds.npz
+          persist: true
+      - artifacts/phase2/gap_numeric/preds.npz:
+          persist: true
       - artifacts/phase2/gap_numeric/info.json:
           cache: false
+          persist: true
 
   ablation:
     desc: the selected configuration without the entity_* features
@@ -212,9 +280,41 @@ stages:
       - data/processed/main_numeric
       - src/finguard/models/lgbm.py
     outs:
-      - artifacts/phase2/ablation_no_entity/preds.npz
+      - artifacts/phase2/ablation_no_entity/preds.npz:
+          persist: true
       - artifacts/phase2/ablation_no_entity/info.json:
           cache: false
+          persist: true
+
+  variants:
+    desc: P1 - the selected configuration on the inputs that never read the identity table, compared with the selected model
+    cmd: python -m finguard.phase2_eval --stage variants --force
+    deps:
+      - artifacts/phase2/selection.json
+      - artifacts/phase2/lgbm_numeric/preds.npz
+      - data/processed/main_numeric
+      - src/finguard/evaluation/metrics.py
+      - src/finguard/features/build.py
+      - src/finguard/models/lgbm.py
+      - src/finguard/phase2.py
+      - src/finguard/phase2_eval.py
+    outs:
+      - artifacts/phase2/variant_transaction_only/model.txt:
+          persist: true
+      - artifacts/phase2/variant_transaction_only/preds.npz:
+          persist: true
+      - artifacts/phase2/variant_transaction_only/info.json:
+          cache: false
+          persist: true
+      - artifacts/phase2/variant_transaction_only/columns.json:
+          cache: false
+          persist: true
+      - reports/tables/phase2_variants.csv:
+          cache: false
+          persist: true
+      - reports/tables/phase2_variants.json:
+          cache: false
+          persist: true
 
   shap:
     desc: TreeSHAP reason families for alerted and sampled test rows (main model and retrains)
@@ -229,7 +329,8 @@ stages:
       - artifacts/phase2/retrain_seed5/model.txt
       - src/finguard/explain/reasons.py
     outs:
-      - artifacts/phase2/shap/families.pkl
+      - artifacts/phase2/shap/families.pkl:
+          persist: true
 
   phase2b:
     desc: novelty flags, Isolation Forest, baseline-gap analysis, strengthened logistic regression
@@ -242,23 +343,32 @@ stages:
       - src/finguard/features/novelty.py
       - src/finguard/models/anomaly.py
     outs:
-      - artifacts/phase2/novelty/preds.npz
+      - artifacts/phase2/novelty/preds.npz:
+          persist: true
       - artifacts/phase2/novelty/info.json:
           cache: false
-      - artifacts/phase2/iforest/preds.npz
+          persist: true
+      - artifacts/phase2/iforest/preds.npz:
+          persist: true
       - artifacts/phase2/iforest/info.json:
           cache: false
-      - artifacts/phase2/iforest_feature/preds.npz
+          persist: true
+      - artifacts/phase2/iforest_feature/preds.npz:
+          persist: true
       - artifacts/phase2/iforest_feature/info.json:
           cache: false
+          persist: true
       - artifacts/phase2/lr_variants/info.json:
           cache: false
-      - artifacts/phase2/lr_v2/preds.npz
+          persist: true
+      - artifacts/phase2/lr_v2/preds.npz:
+          persist: true
       - artifacts/phase2/lr_v2/info.json:
           cache: false
+          persist: true
 
   phase2_report:
-    desc: notebooks 05-09 (calibration, bands, intervals, explanations, robustness) and the serving bundle
+    desc: notebooks 05-09 (calibration, bands, intervals, explanations, robustness); the serving bundle is read, the calibrate stage writes it
     cmd:
       - python tools/build_notebooks.py 05 06 07 08 09
       - python tools/run_notebooks.py notebooks/05_split_features_baseline.ipynb notebooks/06_lightgbm_calibration_bands.ipynb notebooks/07_explanations.ipynb notebooks/08_robustness_and_scorecard.ipynb notebooks/09_phase2_additions.ipynb
@@ -280,8 +390,8 @@ stages:
       - artifacts/phase2/novelty/info.json
       - src/finguard/models/calibration.py
       - src/finguard/evaluation
-    outs:
       - artifacts/phase2/model_bundle.pkl
+    outs:
       - notebooks/05_split_features_baseline.ipynb:
           cache: false
       - notebooks/06_lightgbm_calibration_bands.ipynb:

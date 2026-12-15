@@ -87,8 +87,8 @@ stages:
       size: 4023
     - path: src/finguard/phase2.py
       hash: md5
-      md5: f33ae1195cf5a5fce33fa3baae4cc540
-      size: 19551
+      md5: fff6b1607b9330904b0555c9a9498ede
+      size: 25241
     outs:
     - path: artifacts/phase2/lgbm_category/columns.json
       hash: md5
@@ -139,7 +139,7 @@ stages:
       md5: 0e46a2ccb1db8c4411721898b50826b4
       size: 173
   calibrate:
-    cmd: python -m finguard.phase2 --stage calibrate --force
+    cmd: python -m finguard.phase2 --stage calibrate
     deps:
     - path: artifacts/phase2/lgbm_numeric/columns.json
       hash: md5
@@ -149,10 +149,6 @@ stages:
       hash: md5
       md5: 27db8ab55e248360a8c3f5b70b4af9f1
       size: 1558695
-    - path: artifacts/phase2/model_bundle.pkl
-      hash: md5
-      md5: 7992a8c1ab4a26e2425189a940469f7b
-      size: 284329
     - path: artifacts/phase2/selection.json
       hash: md5
       md5: 0e46a2ccb1db8c4411721898b50826b4
@@ -162,19 +158,27 @@ stages:
       md5: 6214e3eccfc0c4390d3286d6bb6dd165.dir
       size: 1135683009
       nfiles: 3
+    - path: src/finguard/models/bundle.py
+      hash: md5
+      md5: c5faab6529c786fcad4843ea069593e2
+      size: 7457
     - path: src/finguard/models/calibration.py
       hash: md5
       md5: 1e9146dda535e7e8dca43edaa6457a3f
       size: 3169
     - path: src/finguard/phase2.py
       hash: md5
-      md5: f33ae1195cf5a5fce33fa3baae4cc540
-      size: 19551
+      md5: fff6b1607b9330904b0555c9a9498ede
+      size: 25241
     outs:
+    - path: artifacts/phase2/model_bundle.pkl
+      hash: md5
+      md5: 7992a8c1ab4a26e2425189a940469f7b
+      size: 284329
     - path: artifacts/phase2/model_bundle_check.json
       hash: md5
-      md5: d1584f55096f13cbca6fc1a6995411b9
-      size: 1889
+      md5: 0cbd9c7e1737c7fa73a3f1ac7ef87b44
+      size: 5732
     - path: artifacts/phase2/model_bundle_check.pkl
       hash: md5
       md5: fb897ea9c2ecbdcabc4c5efd60941732
@@ -430,8 +434,8 @@ stages:
       size: 2934
     - path: src/finguard/phase2b.py
       hash: md5
-      md5: 4e794fc08a52abf5f284afc6dbec5746
-      size: 17597
+      md5: 74d15ba4d97335fd1ec1f1e1517c7dc3
+      size: 18895
     outs:
     - path: artifacts/phase2/iforest/info.json
       hash: md5
@@ -502,6 +506,10 @@ stages:
       hash: md5
       md5: 0601f41de713b402d5522113ecd8819a
       size: 2043
+    - path: artifacts/phase2/model_bundle.pkl
+      hash: md5
+      md5: 7992a8c1ab4a26e2425189a940469f7b
+      size: 284329
     - path: artifacts/phase2/novelty/info.json
       hash: md5
       md5: a4192d2a057af568d8aca74a8a7c695b
@@ -524,8 +532,8 @@ stages:
       size: 8488
     - path: notebooks/src/06_lightgbm_calibration_bands.py
       hash: md5
-      md5: aeaecbb5c63f3fe73835f9d4a7a45283
-      size: 7422
+      md5: 4d206f04464227f6a4a09e4b3256fa6c
+      size: 7649
     - path: notebooks/src/07_explanations.py
       hash: md5
       md5: e0b03251be56712863a7cc0c4c57ea67
@@ -548,10 +556,6 @@ stages:
       md5: 1e9146dda535e7e8dca43edaa6457a3f
       size: 3169
     outs:
-    - path: artifacts/phase2/model_bundle.pkl
-      hash: md5
-      md5: 7992a8c1ab4a26e2425189a940469f7b
-      size: 284329
     - path: notebooks/05_split_features_baseline.ipynb
       hash: md5
       md5: ae8ed0e0b326e8999178f19f3467b526
@@ -1078,3 +1082,169 @@ stages:
       hash: md5
       md5: baed082375ba84dd5456928b15380f8e
       size: 515
+  groups:
+    cmd: python -m finguard.phase2_eval --stage groups --force
+    deps:
+    - path: artifacts/phase2/lgbm_numeric/preds.npz
+      hash: md5
+      md5: 27db8ab55e248360a8c3f5b70b4af9f1
+      size: 1558695
+    - path: artifacts/phase2/selection.json
+      hash: md5
+      md5: 0e46a2ccb1db8c4411721898b50826b4
+      size: 173
+    - path: data/processed/main_numeric
+      hash: md5
+      md5: 6214e3eccfc0c4390d3286d6bb6dd165.dir
+      size: 1135683009
+      nfiles: 3
+    - path: reports/tables/phase2_entity_groups.csv
+      hash: md5
+      md5: 0765293dfd82a7f901aabc6e66865202
+      size: 899
+    - path: src/finguard/evaluation/metrics.py
+      hash: md5
+      md5: dceba00b111e1a81b1a5a2d6f4eceb54
+      size: 6880
+    - path: src/finguard/features/build.py
+      hash: md5
+      md5: 8bb387a668c67683b5f932794923939e
+      size: 13772
+    - path: src/finguard/phase2.py
+      hash: md5
+      md5: fff6b1607b9330904b0555c9a9498ede
+      size: 25241
+    - path: src/finguard/phase2_eval.py
+      hash: md5
+      md5: fd3a3bbac5ab50b1d80f53b3be9bfa79
+      size: 22554
+    outs:
+    - path: reports/tables/phase2_entity_groups_v2.csv
+      hash: md5
+      md5: 9c7da67af0f46eb05a0197cb0d25be6c
+      size: 1762
+    - path: reports/tables/phase2_feature_groups.csv
+      hash: md5
+      md5: 8c5c81e74570341a256e4863925e9404
+      size: 19747
+    - path: reports/tables/phase2_groups_check.json
+      hash: md5
+      md5: dac53ac38179864c5c8f3a4f18ab62d2
+      size: 1218
+    - path: reports/tables/phase2_identity_groups.csv
+      hash: md5
+      md5: 058ce5542d21c2d4ac4a9d340df406cd
+      size: 783
+  gate:
+    cmd: python -m finguard.gate
+    deps:
+    - path: artifacts/phase2/lgbm_numeric/columns.json
+      hash: md5
+      md5: 85062010d773e9ee74cfaa26c8fe25aa
+      size: 4579
+    - path: artifacts/phase2/lgbm_numeric/info.json
+      hash: md5
+      md5: 3b38daed8987d1ae5593bcfd8f98d328
+      size: 61225
+    - path: artifacts/phase2/lr_v2/info.json
+      hash: md5
+      md5: 0601f41de713b402d5522113ecd8819a
+      size: 2043
+    - path: artifacts/registry.json
+      hash: md5
+      md5: cc1b22b2ede65c32ccb520fa97970688
+      size: 4173
+    - path: reports/tables/contracts_data.json
+      hash: md5
+      md5: 7c8cad3366676de7d9a9966baa519a0d
+      size: 1905
+    - path: reports/tables/contracts_model.json
+      hash: md5
+      md5: ce8c42ef7e23a009d2de4b044eee1f90
+      size: 750
+    - path: reports/tables/phase2_explanations.json
+      hash: md5
+      md5: 30676eb93affa6cc08afb8694b9de522
+      size: 1120
+    - path: reports/tables/phase2_feature_shap.csv
+      hash: md5
+      md5: 05b5e7f11f37dd957d38b9e66190ac54
+      size: 19020
+    - path: reports/tables/phase2_results.json
+      hash: md5
+      md5: 4c2df20eddf5a000374ed11179f18efd
+      size: 5645
+    - path: reports/tables/validation_results.csv
+      hash: md5
+      md5: 75587bda00f53386f32adfea2fb9a31c
+      size: 2336
+    - path: src/finguard/gate.py
+      hash: md5
+      md5: 4ee739826177fba7b0d266566f2093e5
+      size: 7669
+    outs:
+    - path: artifacts/phase2/gate_report.json
+      hash: md5
+      md5: 5a9e947d8c0bcc36d42f41bab5415918
+      size: 1798
+  variants:
+    cmd: python -m finguard.phase2_eval --stage variants --force
+    deps:
+    - path: artifacts/phase2/lgbm_numeric/preds.npz
+      hash: md5
+      md5: 27db8ab55e248360a8c3f5b70b4af9f1
+      size: 1558695
+    - path: artifacts/phase2/selection.json
+      hash: md5
+      md5: 0e46a2ccb1db8c4411721898b50826b4
+      size: 173
+    - path: data/processed/main_numeric
+      hash: md5
+      md5: 6214e3eccfc0c4390d3286d6bb6dd165.dir
+      size: 1135683009
+      nfiles: 3
+    - path: src/finguard/evaluation/metrics.py
+      hash: md5
+      md5: dceba00b111e1a81b1a5a2d6f4eceb54
+      size: 6880
+    - path: src/finguard/features/build.py
+      hash: md5
+      md5: 8bb387a668c67683b5f932794923939e
+      size: 13772
+    - path: src/finguard/models/lgbm.py
+      hash: md5
+      md5: 486626f376672a63c4688ff8db7a0fa4
+      size: 4023
+    - path: src/finguard/phase2.py
+      hash: md5
+      md5: fff6b1607b9330904b0555c9a9498ede
+      size: 25241
+    - path: src/finguard/phase2_eval.py
+      hash: md5
+      md5: fd3a3bbac5ab50b1d80f53b3be9bfa79
+      size: 22554
+    outs:
+    - path: artifacts/phase2/variant_transaction_only/columns.json
+      hash: md5
+      md5: b043b6a9acdd64522550712e15f20d4f
+      size: 3858
+    - path: artifacts/phase2/variant_transaction_only/info.json
+      hash: md5
+      md5: c69c41464eb2b9640cc23a0ae350b000
+      size: 55707
+    - path: artifacts/phase2/variant_transaction_only/model.txt
+      hash: md5
+      md5: 90b6c0def5f480c32bc6b7c13be9d9ec
+      size: 32078685
+    - path: artifacts/phase2/variant_transaction_only/preds.npz
+      hash: md5
+      md5: fa17b730791f3dd5573d4d6e6dd69bfb
+      size: 1558100
+    - path: reports/tables/phase2_variants.csv
+      hash: md5
+      md5: 5c416d0699309d23de50d5ef909a1407
+      size: 1001
+    - path: reports/tables/phase2_variants.json
+      hash: md5
+      md5: 996c818694b0d472835f6df0ab523274
+      size: 2834

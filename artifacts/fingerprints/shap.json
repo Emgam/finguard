@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "stage": "shap",
+ "run_id": "shap-20261215T153159-fb5c36eb",
+ "created": "2026-12-15 15:31:59",
+ "adopted": true,
+ "directory": "artifacts/phase2/shap",
+ "outputs": {
+  "families.pkl": "da15abd35f697a6a04a7fa2fd3a6940413187684d721950cd3a062c0d3a25082"
+ },
+ "config": {
+  "sample": 5000,
+  "seed": 42,
+  "retrain_seeds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "bands": {
+   "high_share": 0.01,
+   "medium_share": 0.04
+  }
+ },
+ "config_sha256": "784c1ff2c5e3405d071caf3db2a36a7508026a66ed0addcd1ebb5d3fda89d0cd",
+ "upstream": {
+  "artifacts/phase2/lgbm_numeric/model.txt": "47eb7cf3125059f73717a5490050e865831fa3c4366581f75fcc4e070598eab9",
+  "artifacts/phase2/lgbm_numeric/preds.npz": "405873e9cf2c00b0301f9ed0fab3da26b2275e0e1d9f8ce7e1118cad73d12ee5",
+  "artifacts/phase2/lgbm_numeric/columns.json": "e6ae70edf9c5f7bc7e94fc913b1e6b151bc4c227523189f4fcbbffde21892655",
+  "artifacts/phase2/retrain_seed1/model.txt": "744f81893f45eebbbdba75722a199458227cce012f6b36d635ea45db7f748c4a",
+  "artifacts/phase2/retrain_seed2/model.txt": "f96aff131f803dfa7ea2d04a66365fc0fae3f4f8d3c6beeec667567f9a130920",
+  "artifacts/phase2/retrain_seed3/model.txt": "4eb2e960dbfc4384fedf8afcbff79b2e655c008eb47e1739800dbe612fecab4e",
+  "artifacts/phase2/retrain_seed4/model.txt": "16cf7e7ba66955017ecc992d7b9a53fc6231a1405dbcfd3bb998943a21a1f00c",
+  "artifacts/phase2/retrain_seed5/model.txt": "fa2ae940d62c8592a092360eaac1a83d66745cf0b8babe24617d5c0b1d88d1ff",
+  "data/processed/main_numeric/X.npy": "74455823c7fd2ff4a5394715f4fe107b57c5e4a4936a0d3ac02b66fd1a29929c",
+  "data/processed/main_numeric/meta.pkl": "9c9307d3e02598a1c7e6ee8f5097ed264cca5772d44d2604169f40f01214506f",
+  "data/processed/main_numeric/summary.json": "49017f84a487d440902ae50af1f7b100916bb2239ac994e6596e76ac76c3fc46"
+ },
+ "code": {
+  "src/finguard/__init__.py": "a5a0a69162cb1645aa77e82f7e17e7b625464c999a1b5aaf37c27efbfcc74c5b",
+  "src/finguard/config.py": "5176eca1e661058f641122197c3ebc56205ce6c936f95c280ac9a83320a2edd0",
+  "src/finguard/data/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/data/ingest.py": "2f89f05135d29b5ceb23af3786766b41cdae2dd81eea608cdf340376b66f0224",
+  "src/finguard/data/schema.py": "f947793c0ecd9a527d2d769c1d2fd952f29a42be518558445008c8765e4a2636",
+  "src/finguard/eda/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/eda/missingness.py": "cc8ab5067e038f90607c2d35a580a4ef902dd7c02129fbd41d9504be22d71ff5",
+  "src/finguard/eda/style.py": "91b87c1acc248b0290fe21058eeedd7c44a2ddcd2422c8c399078733cba59f1a",
+  "src/finguard/explain/__init__.py": "772ab4fa33733a48021df7301473d74ddb9f44aa5ee38027d7be87f77657a146",
+  "src/finguard/explain/reasons.py": "037b6b60dd1e136af37637864f52553b2f9cd3711b604880e29a131836f156df",
+  "src/finguard/features/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/finguard/features/build.py": "616ee53fd7404796904f4f3690decf30ea0be2057698ee43294cbec9e1172a78",
+  "src/finguard/features/normalize.py": "232e60e4109b060dee00ade7d35cba5cbb336d3b2cddc0d576af82ec6e426ab0",
+  "src/finguard/features/proxy_entity.py": "be9eba000d759568bf0a82854a224a12da5f2e636a77317dbdf144da952fcc48",
+  "src/finguard/models/__init__.py": "64e4c712d491e7736f917b522e2d491173f0e18f2106f162864b9d677347f708",
+  "src/finguard/models/calibration.py": "16619986c6817335915b3a9d6fbbb3502e0223a6eb1d135e5a5f8d73ecdae5bd",
+  "src/finguard/models/dataset.py": "bb09ca655dab32d85931b6dfe0469c76eabcd559a37cf92befbc7e026e7f9409",
+  "src/finguard/split.py": "671c12f117af0f21cf39714f7e9f5a3f6d6bd2da5025c1b0d9689115887db04d"
+ },
+ "environment": {
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "lightgbm": "4.6.0"
+  }
+ }
+}

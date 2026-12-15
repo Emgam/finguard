@@ -7,7 +7,7 @@ NB2B = notebooks/09_phase2_additions.ipynb
 NB3 = notebooks/10_knowledge_base.ipynb
 RUN_NB = $(shell command -v jupyter >/dev/null 2>&1 && echo "jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1" || echo "$(PY) tools/run_notebooks.py")
 
-.PHONY: install data validate notebooks eda eda-fallback test all all-phase2 phase2 phase2-notebooks phase2-fallback phase2b phase2b-notebook gate glossary kb kb-eval kb-notebook all-phase3 agents-eval agents-demo serve serve-demo demo release-check docker-up docker-demo install-mlops mlops-check contracts contracts-model drift track-sync mlflow-ui metrics pipeline dvc-dag dvc-repro install-locked baseline baseline-check env-lock env-check calibrate dvc-commit
+.PHONY: install data validate notebooks eda eda-fallback test all all-phase2 phase2 phase2-notebooks phase2-fallback phase2b phase2b-notebook gate glossary kb kb-eval kb-notebook all-phase3 agents-eval agents-demo serve serve-demo demo release-check docker-up docker-demo install-mlops mlops-check contracts contracts-model drift track-sync mlflow-ui metrics pipeline dvc-dag dvc-repro install-locked baseline baseline-check env-lock env-check calibrate dvc-commit groups variants stage-status adopt reproduce dvc-remote
 
 install:            ## editable install with dev tools
 	$(PY) -m pip install -e ".[dev]"
@@ -37,8 +37,14 @@ eda-fallback:       ## same, without Jupyter
 phase2:             ## Phase 2 pipeline: features, LR, LightGBM, calibration check, retrains, label-delay, ablation, SHAP (resumable)
 	$(PY) -m finguard.phase2
 
-calibrate:          ## calibration + bands as a stage -> artifacts/phase2/model_bundle_check.{pkl,json}; model_bundle.pkl is only read
+calibrate:          ## calibration + bands (validation month) -> model_bundle.pkl when absent (never overwritten), model_bundle_check.{pkl,json}
 	$(PY) -m finguard.phase2 --stage calibrate --force
+
+groups:             ## P1: input groups; test metrics by identity presence and proxy-entity status (saved predictions, no training)
+	$(PY) -m finguard.phase2_eval --stage groups --force
+
+variants:           ## P1: transaction-only LightGBM (same windows/settings) vs the selected model (about 15-20 min)
+	$(PY) -m finguard.phase2_eval --stage variants
 
 phase2-notebooks:   ## execute Phase 2 notebooks 05-08 (after `make phase2`)
 	$(PY) tools/build_notebooks.py 05 06 07 08
@@ -156,3 +162,19 @@ env-check:          ## installed versions vs requirements-lock.txt; exit 1 if a 
 
 dvc-commit:         ## record the outputs present on this machine in dvc.lock (nothing recomputed), then dvc status
 	$(PY) -m finguard.mlops pipeline --commit
+
+stage-status:       ## what each Phase 2 stage would do (skip / RUN / BLOCKED) and why; runs nothing
+	$(PY) -m finguard.phase2 --status
+
+adopt:              ## record fingerprints for outputs that already exist (protected ones must match the manifest); runs nothing
+	$(PY) -m finguard.phase2 --adopt
+	$(PY) -m finguard.phase2b --adopt
+	$(PY) -m finguard.phase2_eval --stage all --adopt
+
+reproduce:          ## clean clone: rebuild the baseline outputs through DVC (FINGUARD_REPRODUCE=1)
+	FINGUARD_REPRODUCE=1 dvc repro
+
+dvc-remote:         ## add a folder DVC remote for this machine only (.dvc/config.local) and push: make dvc-remote REMOTE=/path
+	@test -n "$(REMOTE)" || (echo "usage: make dvc-remote REMOTE=/path/to/folder" && exit 2)
+	dvc remote add --local --default --force storage "$(REMOTE)"
+	dvc push

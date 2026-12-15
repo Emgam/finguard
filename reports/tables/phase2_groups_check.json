@@ -1,0 +1,33 @@
+{
+ "model": "lgbm_numeric",
+ "passed": true,
+ "checks": [
+  {
+   "check": "every model input in exactly one group",
+   "passed": true,
+   "detail": "473 inputs: transaction 404, identity 36, entity 8, missingness 25; 428 never read the identity table"
+  },
+  {
+   "check": "identity groups add up to the test month",
+   "passed": true,
+   "detail": "85,430 rows, 2,994 frauds"
+  },
+  {
+   "check": "entity groups add up to the test month",
+   "passed": true,
+   "detail": "85,430 rows, 2,994 frauds"
+  },
+  {
+   "check": "'never seen in training' split into first transaction + earlier transactions",
+   "passed": true,
+   "detail": "48,454 rows"
+  },
+  {
+   "check": "notebook 08's four groups reproduced (n, frauds, PR-AUC, ROC-AUC)",
+   "passed": true,
+   "detail": "never seen in training: 48,454 rows, PR-AUC 0.3600; seen in training, no fraud label: 27,179 rows, PR-AUC 0.0079; seen in training, had a fraud label: 662 rows, PR-AUC 0.9781; no entity key (card1, addr1 or D1 missing): 9,135 rows, PR-AUC 0.7516"
+  }
+ ],
+ "labels_used": "test-month labels for evaluation only; entity status reads training-window labels only",
+ "interval": "entity-block bootstrap, B=1000, seed 0"
+}

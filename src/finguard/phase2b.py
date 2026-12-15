@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from finguard import config, split
+from finguard import fingerprint as FP
 from finguard import stage_outputs as SO
 from finguard.evaluation.metrics import bootstrap, paired_difference, ranking
 from finguard.features.novelty import FLAGS, novelty_flags
@@ -55,17 +56,30 @@ def _write(d: Path, info: dict, arrays: dict | None = None) -> None:
     tracking.log_phase2_model(d.name)
 
 
+RAN: set[str] = set()                                 # stages that ran in this process (fingerprinted after)
+
+
+def spec(name: str) -> FP.Stage:
+    """Fingerprint of a Phase 2 addition: its outputs, settings, inputs and code (``finguard.fingerprint``)."""
+    from finguard.models import dataset
+    return FP.Stage(name, ART / name, SO.PHASE2B_OUTPUTS[name],
+                    config={"stage": name, "seed": config.RANDOM_SEED, "split_days": config.SPLIT_DAYS},
+                    upstream=[ART / "lgbm_numeric" / "preds.npz", dataset.cache_dir("main", "numeric"),
+                              config.INTERIM_DIR / "train.parquet"],
+                    code=["finguard.phase2b"])
+
+
 def _done(d: Path, force: bool) -> bool:
-    """True when the stage can be skipped: not forced, and every output the stage writes exists and
-    reads back (``stage_outputs.PHASE2B_OUTPUTS``). ``info.json`` alone never counts."""
-    if force:
-        return False
-    issues = SO.problems(d, SO.PHASE2B_OUTPUTS[d.name])
-    if not issues:
-        log(f"{d.name}: done already")
+    """True when the stage can be skipped (``finguard.fingerprint.status``: outputs complete and
+    unchanged, same settings, inputs and code; protected baseline outputs are never overwritten
+    silently). ``info.json`` alone never counts."""
+    skip, why = FP.status(spec(d.name), force)
+    if skip:
+        log(f"{d.name}: done already ({why})")
         return True
-    if (d / "info.json").exists():
-        log(f"{d.name}: incomplete ({'; '.join(issues)}); recomputing")
+    if why != "forced":
+        log(f"{d.name}: {why}; running")
+    RAN.add(d.name)
     return False
 
 
@@ -352,10 +366,25 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", default="all", choices=["all", *STAGES])
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--adopt", action="store_true", help="record fingerprints for existing outputs; runs nothing")
     a = ap.parse_args()
-    for name, fn in STAGES.items():
-        if a.stage in ("all", name):
-            fn(a.force)
+    if a.adopt:
+        ok = True
+        for name in (STAGES if a.stage == "all" else [a.stage]):
+            done, why = FP.adopt(spec(name))
+            ok &= done
+            print(f"{name}: {why}")
+        raise SystemExit(0 if ok else 1)
+    try:
+        for name, fn in STAGES.items():
+            if a.stage in ("all", name):
+                fn(a.force)
+                for d in sorted(RAN):
+                    FP.record(spec(d))
+                RAN.clear()
+    except FP.StageBlocked as exc:
+        log(f"STOPPED: {exc}")
+        raise SystemExit(2)
     log("phase 2 additions finished")
 
 
