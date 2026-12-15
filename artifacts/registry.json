@@ -213,7 +213,7 @@
    ],
    "gate": {
     "passed": true,
-    "created": "2026-12-15 20:10:22",
+    "created": "2026-12-15 20:14:46",
     "manual_checks_open": [
      "M1"
     ],
@@ -221,7 +221,15 @@
      "M1": "the 30-day label delay holds in operations (manual: chargeback and confirmation lead times)"
     },
     "decision": "automated gates passed; promotion still needs the manual check attested by a named person and an online serving path for label-history features",
-    "report": "reports/challenger/label_history_30d/gate_report.json"
+    "report": "reports/challenger/label_history_30d/gate_report.json",
+    "attestations": [
+     {
+      "check": "M1",
+      "by": "Full Name, Role",
+      "evidence": "reference to their written confirmation",
+      "at": "2026-12-15 20:12:03"
+     }
+    ]
    },
    "environment": {
     "python": "3.14.6",
@@ -245,7 +253,7 @@
   }
  ],
  "aliases": {
-  "champion": "lgbm_label_history_30d-v1",
+  "champion": "lgbm_numeric-v1",
   "challenger": "lgbm_label_history_30d-v1"
  },
  "history": [
@@ -302,6 +310,27 @@
    "model_id": "lgbm_label_history_30d-v1",
    "passed": true,
    "at": "2026-12-15 20:10:22"
+  },
+  {
+   "event": "attest",
+   "model_id": "lgbm_label_history_30d-v1",
+   "check": "M1",
+   "by": "Full Name, Role",
+   "at": "2026-12-15 20:12:03"
+  },
+  {
+   "event": "rollback",
+   "alias": "champion",
+   "model_id": "lgbm_numeric-v1",
+   "previous": "lgbm_label_history_30d-v1",
+   "approved_by": "emna gammoudi, data scientist",
+   "at": "2026-12-15 20:14:18"
+  },
+  {
+   "event": "gate",
+   "model_id": "lgbm_label_history_30d-v1",
+   "passed": true,
+   "at": "2026-12-15 20:14:46"
   }
  ]
 }
