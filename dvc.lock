@@ -61,8 +61,8 @@ stages:
       size: 683351067
     - path: src/finguard/data/validate.py
       hash: md5
-      md5: 38277ee9e00d57829db6407627631121
-      size: 7953
+      md5: 4cc6c4a4f9c42d0635d311c0dc387294
+      size: 8073
     outs:
     - path: reports/tables/validation_results.csv
       hash: md5
