@@ -1,0 +1,75 @@
+{
+ "run_at": "2026-12-16 15:08:11",
+ "base_url": "http://127.0.0.1:8765",
+ "world": "real",
+ "transaction_id": 3492819,
+ "case_id": "C20261216-150807-fc6893",
+ "llm": {
+  "name": "groq",
+  "model": "openai/gpt-oss-120b",
+  "lean": true,
+  "passage_chars": 700,
+  "requested": "groq"
+ },
+ "path": "fallback",
+ "fallback_reason": "LLM unavailable: orchestrator: HTTP 403 from https://api.groq.com/openai/v1/chat/completions: error code: 1010\n",
+ "outcome": "report",
+ "policy": {
+  "passed": true,
+  "claims": 9,
+  "cited": 9,
+  "numbers": 8,
+  "traceable": 8
+ },
+ "investigation_seconds": 3.9,
+ "tool_calls": 8,
+ "llm_calls": 1,
+ "alert_to_report_seconds": 7.14,
+ "max_seconds": 60.0,
+ "steps": [
+  {
+   "step": "alert queue",
+   "status": 200,
+   "seconds": 0.042
+  },
+  {
+   "step": "case view",
+   "status": 200,
+   "seconds": 1.197
+  },
+  {
+   "step": "investigation",
+   "status": 200,
+   "seconds": 5.848
+  },
+  {
+   "step": "report",
+   "status": 200,
+   "seconds": 0.049
+  }
+ ],
+ "versions": {
+  "api": "0.1.0",
+  "world": "real",
+  "prompts": [
+   "orchestrator@1.0.0",
+   "investigation@1.0.0",
+   "report@1.0.0"
+  ],
+  "model_version": "lgbm_numeric-v1 (champion)",
+  "index_version": "e625b14c7e7c862f",
+  "embedder": "intfloat/multilingual-e5-small",
+  "reranker": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "retrieval_variant": "bm25",
+  "indicator_map": "1.0.0"
+ },
+ "version_headers": {
+  "x-finguard-api": "0.1.0",
+  "x-finguard-world": "real",
+  "x-finguard-prompts": "orchestrator@1.0.0,investigation@1.0.0,report@1.0.0",
+  "x-finguard-model": "lgbm_numeric-v1 (champion)",
+  "x-finguard-index": "e625b14c7e7c862f"
+ },
+ "report_chars": 6968,
+ "passed": true
+}

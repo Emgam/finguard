@@ -13,12 +13,19 @@ record: reports/tables/phase5_release_check.json. Exit code 1 if any gate fails.
 | data        | python -m finguard.data.validate                                | a data check FAILS      |
 | contracts   | python -m finguard.mlops contracts (Pandera: raw, interim,      | a contract fails        |
 |             | features, model outputs)                                        |                         |
-| model       | python -m finguard.gate (contracts, leakage, model, calibration,| the model gate fails    |
-|             | SHAP)                                                           |                         |
+| model       | python -m finguard.gate --report reports/tables/                | the model gate fails    |
+|             | phase5_gate_report.json (leakage, model, calibration, SHAP)     |                         |
 | monitoring  | python -m finguard.mlops drift --fail-on retrain (Evidently)    | a retrain signal        |
 | prompts     | python -m finguard.agents prompts                               | a prompt changed without a version bump |
 | tests       | python -m pytest -q (with the real-data retrieval and agent cases) | any test fails       |
 | deployment  | serve the API, health check, alert-to-report demo               | not ready, or the demo fails or takes 60 s or more |
+
+Files written: reports/tables/phase5_release_check.json, reports/tables/phase5_gate_report.json (the
+delivered artifacts/phase2/gate_report.json is protected by the baseline and is not rewritten),
+reports/tables/phase5_demo_<llm>.json, data/cases/release-check/ (demo cases, not in Git), and, through
+the gates themselves, reports/tables/contracts_*.json, reports/tables/validation_results.csv and the drift
+reports (reports/monitoring/, reports/metrics/drift.json). Absolute paths of this computer are written
+relative to the project (or with ~ for the home folder), so the record can be committed.
 """
 from __future__ import annotations
 
@@ -33,6 +40,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "reports" / "tables" / "phase5_release_check.json"
 PY = sys.executable
+GATE_OUT = ROOT / "reports" / "tables" / "phase5_gate_report.json"
+
+
+def scrub(text: str) -> str:
+    """This computer's paths out of a line that goes into a committed record."""
+    for path, short in ((str(ROOT), "."), (str(Path.home()), "~")):
+        text = text.replace(path, short)
+    return text
 
 
 def run(name: str, cmd: list[str], timeout: float) -> dict:
@@ -40,12 +55,12 @@ def run(name: str, cmd: list[str], timeout: float) -> dict:
     t0 = time.time()
     try:
         p = subprocess.run(cmd, cwd=ROOT, timeout=timeout, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        code, tail = p.returncode, (p.stdout + p.stderr).strip().splitlines()[-12:]
+        code, tail = p.returncode, [scrub(t) for t in (p.stdout + p.stderr).strip().splitlines()[-12:]]
     except subprocess.TimeoutExpired:
         code, tail = -1, [f"timed out after {timeout:.0f} s"]
     for line in tail:
         print("   ", line)
-    res = {"gate": name, "command": " ".join(cmd), "passed": code == 0, "exit_code": code,
+    res = {"gate": name, "command": scrub(" ".join(cmd)), "passed": code == 0, "exit_code": code,
            "seconds": round(time.time() - t0, 1), "tail": tail}
     print(f"--- {name}: {'PASSED' if res['passed'] else 'FAILED'} ({res['seconds']} s)", flush=True)
     return res
@@ -75,7 +90,7 @@ def deployment(llm: str | None, port: int, max_seconds: float) -> dict:
             server.wait(20)
         except subprocess.TimeoutExpired:
             server.kill()
-    res.update({"gate": "deployment", "seconds": round(time.time() - t0, 1), "server_log": str(log)})
+    res.update({"gate": "deployment", "seconds": round(time.time() - t0, 1), "server_log": scrub(str(log))})
     return res
 
 
@@ -88,7 +103,7 @@ def main() -> None:
     ap.add_argument("--max-seconds", type=float, default=60.0)
     a = ap.parse_args()
     gates = [("data", [PY, "-m", "finguard.data.validate"], 3600), ("contracts", [PY, "-m", "finguard.mlops", "contracts"], 3600),
-             ("model", [PY, "-m", "finguard.gate"], 3600),
+             ("model", [PY, "-m", "finguard.gate", "--report", str(GATE_OUT)], 3600),   # not the delivered report
              ("monitoring", [PY, "-m", "finguard.mlops", "drift", "--fail-on", "retrain"], 3600),
              ("prompts", [PY, "-m", "finguard.agents", "prompts"], 120), ("tests", [PY, "-m", "pytest", "-q"], 7200)]
     results = [run(n, c, t) for n, c, t in gates if n not in a.skip]

@@ -1,4 +1,17 @@
 {
+ "test": {
+  "drifted_share": 0.0667,
+  "drifted_columns": 1,
+  "decision_level": 0,
+  "evidently_psi": 0.0034,
+  "psi": 0.0096,
+  "alert_share_reference": 0.05,
+  "high_share_reference": 0.01,
+  "alert_share_current": 0.0562,
+  "high_share_current": 0.0093,
+  "pr_auc_reference": 0.6592,
+  "pr_auc_current": 0.5805
+ },
  "later": {
   "drifted_share": 0.0,
   "drifted_columns": 0,

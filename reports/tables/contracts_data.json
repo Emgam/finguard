@@ -1,5 +1,5 @@
 {
- "run_at": "2026-11-23 14:32:33",
+ "run_at": "2026-12-16 14:41:15",
  "pandera": "0.35.0",
  "stage": "data",
  "passed": true,
@@ -13,7 +13,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 15.0
+   "seconds": 4.3
   },
   {
    "contract": "raw_identity_train",
@@ -24,7 +24,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 0.4
+   "seconds": 0.2
   },
   {
    "contract": "raw_transaction_test",
@@ -35,7 +35,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 10.8
+   "seconds": 3.3
   },
   {
    "contract": "raw_identity_test",
@@ -46,7 +46,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 0.4
+   "seconds": 0.2
   },
   {
    "contract": "interim_train",
@@ -57,7 +57,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 9.0
+   "seconds": 4.3
   },
   {
    "contract": "interim_test",
@@ -68,7 +68,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 6.8
+   "seconds": 3.8
   },
   {
    "contract": "interim_time_disjoint",

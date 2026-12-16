@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-15 22:19:49",
+ "run_at": "2026-12-16 14:42:14",
  "window": "later",
  "policy": {
   "drift_share": 0.5,
@@ -99,7 +99,7 @@
    "column": "ProductCD",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.09436553199520553,
+   "drift_score": 0.09436553199520552,
    "drifted": false,
    "type": "categorical",
    "psi": 0.072219,
@@ -132,7 +132,7 @@
    "column": "P_emaildomain",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.03295410979931014,
+   "drift_score": 0.0329541097993102,
    "drifted": false,
    "type": "categorical",
    "psi": 0.010465,
@@ -143,7 +143,7 @@
    "column": "R_emaildomain",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.06610608233382924,
+   "drift_score": 0.06610608233382888,
    "drifted": false,
    "type": "categorical",
    "psi": 0.055957,
@@ -281,5 +281,5 @@
    "decision": "stable"
   }
  ],
- "seconds": 43.5
+ "seconds": 30.7
 }
