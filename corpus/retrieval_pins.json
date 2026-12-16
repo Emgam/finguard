@@ -1,0 +1,32 @@
+{
+ "schema": 1,
+ "note": "Model revisions are filled by `python -m finguard.rag pin` where huggingface.co is reachable. Until then the served index uses the LSA embedder and the lexical re-ranker, which have no weights to pin.",
+ "models": {
+  "intfloat/multilingual-e5-small": {
+   "revision": null
+  },
+  "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": {
+   "revision": null
+  }
+ },
+ "serving": {
+  "embedder": "lsa",
+  "reranker": "lexical"
+ },
+ "packages": {
+  "sentence-transformers": null,
+  "transformers": null,
+  "tokenizers": null,
+  "torch": null,
+  "huggingface-hub": null,
+  "scikit-learn": "1.9.1"
+ },
+ "chunker": {
+  "version": "v2",
+  "target": 400,
+  "max_tokens": 500,
+  "min_tokens": 120,
+  "overlap": 0.12,
+  "merge_below": 300
+ }
+}

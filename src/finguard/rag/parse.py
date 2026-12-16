@@ -28,7 +28,22 @@ ARTICLE = re.compile(r"^((?:article|art\.|recommendation|guideline|orientation)\
 BULLET = ("−", "•", "-", "–", "▪", "◦", "*", "o ")
 
 
-def _structural_split(text: str) -> tuple[str, str] | None:
+TOP_LEVEL = re.compile(r"^(interpretive notes?\b|general glossary\b|glossary\b|annex(e)?\b|appendix\b)", re.I)
+# a row of a numbering-comparison or contents table: '17 R.9 Reliance on third parties *', '5 SRII ...', '1 - Assessing ...'
+TABLE_ROW = re.compile(r"^\d{1,2}\s+(?:R\.\s?\d+|SR\s?[IVX]+|-)\s")
+MAX_LEVEL = 12                       # v2: one level per heading size (FATF uses 9 sizes)
+CITEABLE = re.compile(
+    r"^(?:condition\s+\d+\.\d+|(?:dispute\s+)?condition\s+\d+|recommendation\s+\d+|interpretive\s+notes?\b|"
+    r"article\s+\S+|art\.\s*\d|guideline\s+\d+|orientation\s+\d+|section\s+\d+|chapter\s+\S+|chapitre\s+\S+|"
+    r"annexe?\b|appendix\b|titre\s+\S+|title\s+[ivxlc\d]+|\d{1,3}(?:\.\d+)*\.?\s+\S)", re.I)
+
+
+def citeable(title: str) -> bool:
+    """A heading that names a unit people cite (Condition 10.4, Recommendation 12, Article 3, 4.2 ...)."""
+    return bool(CITEABLE.match(title.strip()))
+
+
+def _structural_split(text: str, section_aware: bool = False) -> tuple[str, str] | None:
     """'Article 3 : Les banques ...' -> ('Article 3', 'Les banques ...'); a sentence that only cites
     an article ('Article 18 of the RTS ...') is not a heading and returns None."""
     m = ARTICLE.match(text)
@@ -37,6 +52,8 @@ def _structural_split(text: str) -> tuple[str, str] | None:
     head, rest = m.group(1), m.group(2).strip()
     if not rest:
         return head, ""
+    if section_aware and re.match(r"[a-zà-ÿ]", rest):                 # 'Recommendation 10 or to introduce ...' continues a sentence
+        return None
     if re.match(r"[.,]\d", rest):                                    # 'Guideline 1.1, ...' cites a paragraph
         return None
     if rest[0] in ":.-–—":
@@ -201,18 +218,35 @@ def _letterless(text: str) -> bool:
     return not re.search(r"[A-Za-zÀ-ÿ]", text) and len(text) <= 14
 
 
-def parse_pdf(path: str | Path) -> list[Block]:
+def parse_pdf(path: str | Path, section_aware: bool = True) -> list[Block]:
+    """Blocks of a PDF. ``section_aware=False`` is the parser of the delivered Phase 3 index (chunker v1),
+    kept so its results stay reproducible. ``section_aware=True`` (chunker v2) fixes the section structure:
+
+    * heading levels follow every distinct heading font size (v1 capped them at 3, so a 13 pt condition
+      heading and its 11 pt sub-headings shared a level and were joined into one heading);
+    * consecutive heading lines are joined only when they have the same font size;
+    * interpretive notes, glossaries, annexes and appendices are top-level sections (v1 nested the FATF
+      interpretive notes under Recommendation 40);
+    * rows of a numbering-comparison table ('17 R.9 Reliance on third parties *') are text, not headings;
+    * 'Recommendation 10 or to ...' continuing a sentence is not a heading, and neither is a line that
+      continues an unfinished sentence ('... set out in' / 'Recommendation 10.') or a long bold sentence;
+    * a section title set large is kept even when its text repeats the small running header
+      ('THE FATF RECOMMENDATIONS'), so the recommendations are not filed under the INTRODUCTION;
+    * a structural heading found inline ('Article 3 : text') gets the body-heading level, not 3."""
     import pdfplumber
     with pdfplumber.open(str(path)) as pdf:
         pages = _line_records(pdf)
     body = _body_size(pages)
     running_exact, running_digits = _running_keys(pages, body)
     head_sizes = sorted({x["size"] for p in pages for x in p["lines"] if x["size"] >= body + 1.0}, reverse=True)
-    size_level = {s: min(i + 1, 3) for i, s in enumerate(head_sizes)}
+    deep = min(len(head_sizes) + 1, MAX_LEVEL) if section_aware else 3          # level of bold body-size headings
+    size_level = {s: min(i + 1, deep if section_aware else 3) for i, s in enumerate(head_sizes)}
+    last_size: float | None = None
 
     blocks: list[Block] = []
     for pno, p in enumerate(pages, 1):
         lines = p["lines"]
+        open_text: dict | None = None            # v2: last body line, when it ends mid-sentence
         if _is_toc_page(lines):
             continue
         diagram = _is_diagram_page(lines)
@@ -221,8 +255,9 @@ def parse_pdf(path: str | Path) -> list[Block]:
         for i, x in enumerate(lines):
             key = re.sub(r"\d+", "#", fold(x["text"]))
             at_edge = i < 3 or i >= len(lines) - 3
-            if x["text"] in running_exact and (at_edge or len(x["text"]) >= 8) \
-                    or (at_edge and key in running_digits and x["size"] <= body + 0.25):
+            title = section_aware and x["size"] >= body + 3.0        # a title set large that repeats the
+            if (x["text"] in running_exact and (at_edge or len(x["text"]) >= 8) and not title) \
+                    or (at_edge and key in running_digits and x["size"] <= body + 0.25):   # small running head
                 continue
             if PAGE_NUMBER.match(x["text"]) or DOT_LEADER.search(x["text"]):
                 continue
@@ -231,37 +266,51 @@ def parse_pdf(path: str | Path) -> list[Block]:
             short = (len(text) <= 120 and not text.endswith((",", ";")) and letters >= 3
                      and not re.fullmatch(r"[ivxlcIVXLC]+\.?|[a-z]\)|\(?[a-z0-9]{1,2}\)", text))
             junk = (text.startswith(BULLET) or len(re.findall(r"\b\d+\b", text)) >= 3
-                    or len(re.findall(r"\bR\.\s?\d+", text)) >= 2)
+                    or len(re.findall(r"\bR\.\s?\d+", text)) >= 2 or (section_aware and bool(TABLE_ROW.match(text))))
             level = 0
             large = short and x["size"] >= body + 1.0
-            split = _structural_split(text)
+            continues = (section_aware and open_text is not None and not large           # '... set out in' /
+                         and abs(x["size"] - open_text["size"]) < 0.6                    # 'Recommendation 10.'
+                         and (x["bold"] < 0.5 or open_text["bold"] >= 0.5))
+            split = None if continues else _structural_split(text, section_aware)
             if split and split[1] and not large:                       # inline "Article N : text" in body type
-                blocks.append(Block("heading", split[0], pno, 3))
+                blocks.append(Block("heading", split[0], pno, deep if section_aware else 3))
                 blocks.append(Block("text", split[1], pno))
+                open_text = None
                 continue
-            if junk or (diagram and not NUMBERED.match(text) and not split):
+            if junk or continues or (diagram and not NUMBERED.match(text) and not split):
                 level = 0
             elif large:                                                # 'Guideline 3: Frequency, ...' set large
-                level = size_level.get(x["size"], 3)
+                level = size_level.get(x["size"], deep)
             elif split:
-                level, text = 3, split[0]
-            elif short and x["bold"] >= 0.8 and len(text) <= 100 and x["size"] >= body - 0.5:
-                level = 3
+                level, text = deep, split[0]
+            elif short and x["bold"] >= 0.8 and len(text) <= 100 and x["size"] >= body - 0.5 \
+                    and not (section_aware and len(text.split()) > 14 and not citeable(text)):  # a bold sentence
+                level = deep
             if level:
                 m = NUMBERED.match(text)
-                if m and level == 3:
-                    level = min(3, m.group(1).count(".") + 1 + (1 if head_sizes else 0))
+                if m and level == deep:
+                    level = (min(MAX_LEVEL, deep + m.group(1).count(".")) if section_aware
+                             else min(3, m.group(1).count(".") + 1 + (1 if head_sizes else 0)))
+                if section_aware and TOP_LEVEL.match(text):
+                    level = 1
                 prev = blocks[-1] if blocks else None
-                if prev and prev.kind == "heading" and prev.page == pno and prev.level == level and len(prev.text) < 120:
+                same_size = not section_aware or (last_size is not None and abs(x["size"] - last_size) < 0.25
+                                                  and not citeable(text))      # a new citeable unit is never joined on
+                if (prev and prev.kind == "heading" and prev.page == pno and len(prev.text) < 120 and same_size
+                        and (prev.level == level or (section_aware and prev.level == 1 and TOP_LEVEL.match(prev.text)))):
                     prev.text = f"{prev.text} {text}"                       # multi-line heading
                     continue
                 blocks.append(Block("heading", text, pno, level))
+                last_size = x["size"]
+                open_text = None
             else:
                 prev = blocks[-1] if blocks else None
                 if prev and prev.kind == "text" and prev.page == pno:
                     prev.text += "\n" + text
                 else:
                     blocks.append(Block("text", text, pno))
+                open_text = None if re.search(r"[.:;!?)\]\"”’*]\s*$", text) else x
         for t in p["tables"]:
             blocks.append(Block("table", t, pno))
     return blocks
@@ -305,10 +354,10 @@ def parse_markdown(path: str | Path) -> list[Block]:
     return blocks
 
 
-def parse(path: str | Path) -> list[Block]:
+def parse(path: str | Path, section_aware: bool = True) -> list[Block]:
     suffix = Path(path).suffix.lower()
     if suffix == ".pdf":
-        return parse_pdf(path)
+        return parse_pdf(path, section_aware)
     if suffix in (".md", ".markdown", ".txt"):
         return parse_markdown(path)
     raise ValueError(f"unsupported document type: {path}")

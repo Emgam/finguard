@@ -1,0 +1,112 @@
+{
+ "variant": "bm25",
+ "tuned_on": "dev",
+ "reranker": "lexical-v1",
+ "embedder": "lsa-tfidf-svd256",
+ "index_version": "9d8bd00bbca155fe",
+ "rule": "abstain if a name in the question is in no returned passage, or if confidence < threshold (threshold tuned on dev alone)",
+ "threshold": 0.7523061258096779,
+ "grounding_check": true,
+ "dev": {
+  "unanswerable": 6,
+  "correct_abstentions": 6,
+  "answerable": 33,
+  "false_abstentions": 12,
+  "hit@5_after_abstention": 0.5757575757575758
+ },
+ "test": {
+  "unanswerable": 6,
+  "correct_abstentions": 5,
+  "answerable": 29,
+  "false_abstentions": 10,
+  "hit@5_after_abstention": 0.5862068965517241
+ },
+ "all": {
+  "unanswerable": 12,
+  "correct_abstentions": 11,
+  "answerable": 62,
+  "false_abstentions": 22,
+  "hit@5_after_abstention": 0.5806451612903226
+ },
+ "ablations": {
+  "threshold_only": {
+   "threshold": 0.7523061258096779,
+   "grounding_check": false,
+   "dev": {
+    "unanswerable": 6,
+    "correct_abstentions": 6,
+    "answerable": 33,
+    "false_abstentions": 12,
+    "hit@5_after_abstention": 0.5757575757575758
+   },
+   "test": {
+    "unanswerable": 6,
+    "correct_abstentions": 5,
+    "answerable": 29,
+    "false_abstentions": 9,
+    "hit@5_after_abstention": 0.5862068965517241
+   },
+   "all": {
+    "unanswerable": 12,
+    "correct_abstentions": 11,
+    "answerable": 62,
+    "false_abstentions": 21,
+    "hit@5_after_abstention": 0.5806451612903226
+   }
+  },
+  "grounding_only": {
+   "threshold": 0.0,
+   "grounding_check": true,
+   "dev": {
+    "unanswerable": 6,
+    "correct_abstentions": 4,
+    "answerable": 33,
+    "false_abstentions": 1,
+    "hit@5_after_abstention": 0.8181818181818182
+   },
+   "test": {
+    "unanswerable": 6,
+    "correct_abstentions": 2,
+    "answerable": 29,
+    "false_abstentions": 1,
+    "hit@5_after_abstention": 0.7586206896551724
+   },
+   "all": {
+    "unanswerable": 12,
+    "correct_abstentions": 6,
+    "answerable": 62,
+    "false_abstentions": 2,
+    "hit@5_after_abstention": 0.7903225806451613
+   }
+  },
+  "jointly_tuned": {
+   "threshold": 0.6386653838081295,
+   "grounding_check": true,
+   "dev": {
+    "unanswerable": 6,
+    "correct_abstentions": 5,
+    "answerable": 33,
+    "false_abstentions": 3,
+    "hit@5_after_abstention": 0.7878787878787878
+   },
+   "test": {
+    "unanswerable": 6,
+    "correct_abstentions": 4,
+    "answerable": 29,
+    "false_abstentions": 2,
+    "hit@5_after_abstention": 0.7586206896551724
+   },
+   "all": {
+    "unanswerable": 12,
+    "correct_abstentions": 9,
+    "answerable": 62,
+    "false_abstentions": 5,
+    "hit@5_after_abstention": 0.7741935483870968
+   }
+  }
+ },
+ "chosen_variant": "bm25",
+ "run_id": "ret-20261216-114558-v2-lsatfidfsvd256-lexicalv1-qv2",
+ "reranker_revision": null,
+ "question_set": "v2"
+}

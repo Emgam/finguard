@@ -75,7 +75,8 @@ def _manifest(name: str = DEFAULT) -> dict:
 def package(name: str = DEFAULT, run_id: str | None = None, replace: bool = False) -> dict:
     """Build the challenger package from an experiment run: model copy, bundle (validation-only
     calibration and bands), manifest. An existing package is never overwritten without ``replace``."""
-    exp = X.EXPERIMENTS[name]
+    if name not in X.EXPERIMENTS:
+        raise KeyError(name)
     if name not in DELAY:
         raise ValueError(f"{name} is not a label-history experiment")
     run = X.EXP_DIR / run_id if run_id else X.latest_run(name)

@@ -270,11 +270,20 @@ def rag_config() -> dict:
     out["chunking"] = {k: getattr(chunk, k) for k in ("TARGET", "MAX_TOKENS", "MIN_TOKENS", "OVERLAP", "MERGE_BELOW") if hasattr(chunk, k)}
     out["retrieval"] = {"rrf_k": getattr(retrieve, "RRF_K", None), "candidates": getattr(retrieve, "CANDIDATES", None),
                         "variants": list(getattr(retrieve, "VARIANTS", ()))}
-    emb = getattr(index, "EMBEDDER_MODEL", "intfloat/multilingual-e5-small")
-    out["models"] = {"embedder": {"name": emb, "revision": getattr(index, "EMBEDDER_REVISION", None)},
-                     "reranker": {"name": os.environ.get("FINGUARD_RERANKER") or getattr(retrieve, "RERANKER_MODEL", None),
-                                  "revision": getattr(retrieve, "RERANKER_REVISION", None)}}
-    unpinned = [k for k, m in out["models"].items() if m["name"] and not m["revision"]]
+    try:                                                         # corpus/retrieval_pins.json (Phase E)
+        pins = importlib.import_module("finguard.rag.pins")
+        cur = pins.load()
+        names = {"embedder": cur.get("serving", {}).get("embedder") or "lsa",
+                 "reranker": os.environ.get("FINGUARD_RERANKER") or cur.get("serving", {}).get("reranker") or "lexical"}
+        out["models"] = {k: {"name": n, "revision": pins.revision(n) if pins.is_model(n) else None,
+                             "weights": pins.is_model(n)} for k, n in names.items()}
+        out["chunking"]["version"] = getattr(chunk, "DEFAULT_VERSION", "v1")
+    except Exception:                                            # older checkouts without the pins module
+        emb = getattr(index, "EMBEDDER_MODEL", "intfloat/multilingual-e5-small")
+        out["models"] = {"embedder": {"name": emb, "revision": getattr(index, "EMBEDDER_REVISION", None), "weights": True},
+                         "reranker": {"name": os.environ.get("FINGUARD_RERANKER") or getattr(retrieve, "RERANKER_MODEL", None),
+                                      "revision": getattr(retrieve, "RERANKER_REVISION", None), "weights": True}}
+    unpinned = [k for k, m in out["models"].items() if m["name"] and m.get("weights") and not m["revision"]]
     out["unpinned_models"] = unpinned
     return out
 

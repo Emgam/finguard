@@ -71,6 +71,7 @@ def test_pdf_headers_footers_headings_tables_and_hyphenation():
         path = Path(d) / "gl.pdf"
         _make_pdf(path)
         blocks = parse_pdf(path)
+        v1_blocks = parse_pdf(path, section_aware=False)
     text = "\n".join(b.text for b in blocks)
     assert "GUIDELINES ON TEST FRAUD REPORTING" not in text and "Page 2 of 5" not in text      # running lines removed
     heads = [(b.text, b.level, b.page) for b in blocks if b.kind == "heading"]
@@ -82,8 +83,13 @@ def test_pdf_headers_footers_headings_tables_and_hyphenation():
     chunks = chunk_blocks(blocks, "gl")
     assert any("regulation of reporting obligations" in c.text for c in chunks)
     assert all(c.page_start is not None for c in chunks)
-    assert any("Article 3 Reporting frequency." in c.text for c in chunks)                # short sections share chunks
+    # v2: an Article is a citeable unit: it starts its own chunk, labelled with it
+    assert any(c.section.endswith("Article 3 Reporting frequency") and c.page_start == 2 for c in chunks)
+    assert not any("Article 3 Reporting frequency." in c.text for c in chunks)
     assert any("Card-not-present | 120" in c.text for c in chunks)                         # small table kept in the text
+    # v1 (Phase 3): short sections share chunks, the article heading kept inline
+    v1 = chunk_blocks(v1_blocks, "gl", section_aware=False)
+    assert any("Article 3 Reporting frequency." in c.text for c in v1)
 
 
 def test_article_headings_split_from_inline_text_but_not_from_citations():

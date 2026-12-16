@@ -22,7 +22,7 @@ python -m finguard.mlops check                # the four tools: installed, confi
 | --- | --- | --- | --- |
 | **Pandera** | Data contracts between steps: raw files as read, the joined interim tables (join correctness, `day` / `rel_hour` derived from `TransactionDT`, split coverage, later file strictly later), the feature matrix (the model's exact 473 columns in order, float32, no infinities, entity and frequency features >= 0, integer category codes) and the model outputs (probability in [0, 1], score 1-99, band consistent with the frozen thresholds, calibration monotone). Errors fail; known-to-move properties (a new card network, the alert share of a later month) are warnings. | `python -m finguard.mlops contracts [--stage data\|model]` | `reports/tables/contracts_{data,model}.json` |
 | **MLflow** | One run per trained model, retrieval evaluation, agent evaluation and drift report (params, metrics, learning curve, artifacts, figures); the calibrated scorer (LightGBM + isotonic + bands, `mlops/scorer_model.py`) registered as `finguard-fraud-scorer`, with the `champion` alias set by the same human promotion step as the file registry. | `python -m finguard.mlops track sync` (backfill, idempotent), `mlflow ui --backend-store-uri sqlite:///mlflow.db` | `mlflow.db`, `mlruns/` (local, not in Git) |
-| **DVC** | The pipeline as 24 stages (`dvc.yaml`: ingest -> validate -> contracts -> features -> models -> calibration check -> group evaluation -> transaction-only variant -> reports -> contracts -> gate -> knowledge base -> agents -> monitoring -> metrics), params (`params.yaml`, `SPLIT_DAYS` / `RANDOM_SEED` from `config.py`), cached data and model files, metrics and plots. **No DVC remote is configured: the cache is local to each machine** (see [What is stored where](#what-is-stored-where)). | `dvc dag`, `dvc repro`, `dvc status`, `dvc metrics show`, `dvc plots show` | `dvc.lock`, `.dvc/cache` (local), `reports/metrics/*.json` |
+| **DVC** | The pipeline as 25 stages (`dvc.yaml`: ingest -> validate -> contracts -> features -> models -> calibration check -> group evaluation -> transaction-only variant -> reports -> contracts -> gate -> knowledge base (Phase 3 frozen, v2) -> agents -> monitoring -> metrics), params (`params.yaml`, `SPLIT_DAYS` / `RANDOM_SEED` from `config.py`), cached data and model files, metrics and plots. **No DVC remote is configured: the cache is local to each machine** (see [What is stored where](#what-is-stored-where)). | `dvc dag`, `dvc repro`, `dvc status`, `dvc metrics show`, `dvc plots show` | `dvc.lock`, `.dvc/cache` (local), `reports/metrics/*.json` |
 | **Evidently** | Drift of readable inputs and of the calibrated score against the validation month (where calibration and thresholds were frozen): the test month and its weeks, Kaggle's unlabelled later file and its 30-day slices; FinGuard's own PSI as a cross-check; a stable / review / retrain-review decision (thresholds in `params.yaml`). | `python -m finguard.mlops drift [--fail-on retrain]` | `reports/monitoring/drift_*.html` (Evidently), `drift_*.summary.json`, `drift_trend.csv` |
 
 Where they are wired in: the data gate (`make validate`) runs the data contracts; `phase2 --stage
@@ -164,6 +164,28 @@ the real data: `python -m pytest -q -k "not twenty_scripted and not retrieval_re
 Retrieval here uses lexical models only (BM25; LSA as the dense fallback), because no embedding or
 cross-encoder model could be downloaded in the build environment. Set `FINGUARD_EMBEDDER` and
 `FINGUARD_RERANKER` to use neural ones. Full report: `reports/knowledge_base_report.md`.
+
+## Phase E results: section labels and citations (frozen question set v2)
+
+Phase 3 cited many retrieved passages under the wrong section (Visa 10.4 text under condition 10.3, FATF
+Recommendation 10 under Recommendation 8, interpretive notes under Recommendation 40). The section-aware
+parser and chunker v2 fix the labels; the Phase 3 index (chunker v1) and its tables are frozen and still
+reproduce (`python -m finguard.rag verify-phase3`). Same frozen questions (62 answerable, 12 not), same
+LSA embedder and lexical re-ranker, only the chunker differs:
+
+| bm25 (variant chosen on the development half) | Phase 3 chunker (v1) | v2 | v2 minus v1, 95% interval |
+| --- | --- | --- | --- |
+| Hit@5 | 0.806 | 0.790 | -0.016 [-0.048, 0.000] |
+| Hit@1 / MRR@10 | 0.500 / 0.619 | 0.516 / 0.629 | +0.016 / +0.009 (intervals include 0) |
+| citation@1 (top passage cites the right section) | 0.339 | **0.597** | +0.258 [+0.145, +0.371] |
+| Gold passages labelled with the right section | 32 of 58 (0.55) | **57 of 58 (0.98)** | |
+| Abstention accuracy, test half | 0.714 | 0.686 | one more answerable question declined |
+
+The LSA dense retriever loses Hit@5 on v2's smaller chunks (0.790 -> 0.742; hybrid_rerank 0.806 -> 0.758).
+E5 and the cross-encoder could not be downloaded in the build environment and answer faithfulness needs
+an LLM: both are run on a machine that has them (commands in "Knowledge base" below). Model revisions and
+package versions are pinned in `corpus/retrieval_pins.json`. Every run is a new directory in
+`reports/retrieval/` listed in `runs.json`. Full report: `reports/knowledge_base_phase_e.md`.
 
 ## Phase 2 results (test month, days 152-181, scored once)
 
@@ -533,22 +555,32 @@ in `corpus/registry.json`, any file names) in one folder, then:
 
 ```bash
 python -m finguard.rag register-dir ~/Downloads/finguard-pdfs   # matched to the registry by SHA-256, copied in
-make kb                           # parse, chunk, index -> data/corpus/index/ (about 2 minutes)
-make kb-eval                      # evaluate on the frozen questions; writes abstention.json
-make kb-notebook                  # notebook 10
+make kb                           # chunker v2 -> data/corpus/index_v2/ (models from corpus/retrieval_pins.json)
+make kb-eval                      # frozen question set v2 -> reports/retrieval/<run_id>/ (never overwritten)
+make kb-serve                     # serve the evaluated index_v2 to policy_search (corpus/serving_index.json)
+make kb-verify-phase3             # the Phase 3 index and tables, re-derived in a temporary folder
 python -m finguard.rag search "Visa 10.4 compelling evidence"
 ```
 
-A file whose hash differs from the registry (a newer version, say) is not matched; record it deliberately
-with `python -m finguard.rag register FILE --doc-id ID`, rebuild and re-evaluate. After editing a project document in `corpus/docs/`,
-run `python -m finguard.rag rehash <doc_id>`. With `sentence-transformers` installed (`pip install -e ".[kb]"`):
+The same through DVC: `dvc repro knowledge_base_v2` (the Phase 3 stages `knowledge_base`, `kb_report` and
+`agents_scripted` are frozen). A file whose hash differs from the registry (a newer version, say) is not
+matched; record it deliberately with `python -m finguard.rag register FILE --doc-id ID`, rebuild and
+re-evaluate. After editing a project document in `corpus/docs/`, run `python -m finguard.rag rehash <doc_id>`.
+
+Neural models, pinned. With `sentence-transformers` installed (`pip install -e ".[kb]"`) and huggingface.co
+reachable, record the model revisions and package versions, then build and evaluate with them; the run
+refuses to start if anything is unpinned or differs from the pins:
 
 ```bash
-FINGUARD_EMBEDDER=intfloat/multilingual-e5-small FINGUARD_RERANKER=cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 make kb kb-eval
+python -m finguard.rag pin        # E5 embedder + mMiniLM cross-encoder: commit SHAs, package versions
+python -m finguard.rag build --chunker v2 --embedder pinned --index-dir data/corpus/index_v2 --require-pins
+python -m finguard.rag evaluate --questions v2 --index-dir data/corpus/index_v2 --reranker pinned --require-pins
+python -m finguard.rag compare <earlier run> <new run>
+python -m finguard.rag answer-eval --run <run_id> --llm groq      # answer faithfulness and citations (needs an LLM)
 ```
 
 Without `make` (Windows PowerShell), run the same Python commands the Makefile lists, for example
-`python -m finguard.rag build` then `python tools/run_notebooks.py notebooks\10_knowledge_base.ipynb`.
+`python -m finguard.rag build --chunker v2 --embedder pinned --index-dir data/corpus/index_v2`.
 Paths can be overridden with `FINGUARD_RAW_DIR`, `FINGUARD_INTERIM_DIR` and `FINGUARD_REPORTS_DIR`; LightGBM
 threads with `FINGUARD_THREADS` (default 2).
 
@@ -578,7 +610,8 @@ src/finguard/
   evaluation/metrics.py   ranking metrics, bootstrap (incl. entity blocks), paired difference, ECE
   evaluation/figures.py   figures 17-28
   explain/reasons.py      reason families, templates, stability
-  rag/                    knowledge base: text, parse, chunk, index, retrieve, corpus, evaluate, tool, glossary
+  rag/                    knowledge base: text, parse, chunk, index, retrieve, corpus, evaluate, tool, glossary,
+                          pins (model revisions), answer (faithfulness)
   agents/                 Phase 4: tools, LLM clients, agents, prompts, evidence policy, graph, reports, evaluation
   api/                    Phase 5: service (endpoints, contract), app (FastAPI), worlds, client, static/dashboard.html
   mlops/                  contracts (Pandera), tracking + registry (MLflow), scorer_model (MLflow pyfunc), drift
@@ -587,7 +620,7 @@ corpus/                   registry.json, questions.jsonl (frozen), indicator_map
 cases/                    the 20 scripted agent cases
 tools/                    notebook build/run helpers, fallback test runner, release_check.py (every gate)
 Dockerfile, docker-compose.yml, .github/workflows/ci.yml   Phase 5 container and CI
-dvc.yaml, params.yaml     DVC pipeline (24 stages) and the MLOps settings it tracks
+dvc.yaml, params.yaml     DVC pipeline (25 stages, 3 frozen) and the MLOps settings it tracks
 requirements-lock.txt     the pinned environment that reproduced the champion
 reports/audit/            environment.json (in Git); baseline_manifest.json (created on the machine with the artifacts)
 artifacts/                Phase 2 outputs; in Git only registry.json and the small metadata files (see What is stored where)

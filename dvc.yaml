@@ -512,10 +512,14 @@ stages:
           persist: true
 
   knowledge_base:
-    desc: parse, chunk and index the registered documents, then evaluate retrieval on the frozen questions
+    desc: >-
+      Phase 3 (frozen): chunker v1, LSA embedder, lexical re-ranker, question set v1. Its tables in
+      reports/tables are part of the baseline; `python -m finguard.rag verify-phase3` re-checks them
+      without writing anything.
+    frozen: true
     cmd:
-      - python -m finguard.rag build
-      - python -m finguard.rag evaluate --note "dvc repro"
+      - python -m finguard.rag build --chunker v1 --embedder lsa --index-dir data/corpus/index
+      - python -m finguard.rag evaluate --questions v1 --index-dir data/corpus/index --reranker lexical --legacy-tables reports/tables --note "dvc repro"
     deps:
       - corpus/registry.json
       - corpus/docs
@@ -535,8 +539,31 @@ stages:
           cache: false
           persist: true
 
+  knowledge_base_v2:
+    desc: >-
+      Phase E: section-aware chunker v2, models and revisions from corpus/retrieval_pins.json, evaluation on
+      the frozen question set v2. Each evaluation is a new directory in reports/retrieval (never
+      overwritten); serving the index is a separate, deliberate step (`python -m finguard.rag serve`).
+    cmd:
+      - python -m finguard.rag build --chunker v2 --embedder pinned --index-dir data/corpus/index_v2
+      - python -m finguard.rag evaluate --questions v2 --index-dir data/corpus/index_v2 --reranker pinned --note "dvc repro"
+    deps:
+      - corpus/registry.json
+      - corpus/docs
+      - corpus/questions_v2.jsonl
+      - corpus/questions_v2_frozen.json
+      - corpus/retrieval_pins.json
+      - data/corpus/raw
+      - src/finguard/rag
+    outs:
+      - data/corpus/index_v2
+      - reports/retrieval:                             # one directory per run + runs.json (append-only)
+          cache: false
+          persist: true
+
   kb_report:
     desc: notebook 10 (knowledge-base report)
+    frozen: true                                     # Phase 3/4 results on the Phase 3 index
     cmd:
       - python tools/build_notebooks.py 10
       - python tools/run_notebooks.py notebooks/10_knowledge_base.ipynb
@@ -557,6 +584,7 @@ stages:
 
   agents_scripted:
     desc: the 20 scripted cases on both paths with the deterministic test model (pipeline check, no LLM quota)
+    frozen: true                                     # Phase 3/4 results on the Phase 3 index
     cmd: python -m finguard.agents evaluate --llm scripted --note "dvc repro"
     deps:
       - cases/scripted_cases.jsonl

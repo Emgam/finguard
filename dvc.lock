@@ -1020,15 +1020,15 @@ stages:
     outs:
     - path: reports/metrics/drift.json
       hash: md5
-      md5: cc7ab4f7700a486cd00923e5aaf2b862
-      size: 427
+      md5: 24f114da38fb0fd6f864e559624b993c
+      size: 94
     - path: reports/monitoring/drift_later.html
       hash: md5
-      md5: 59567869cb837866c2ab51d326427a8f
+      md5: 971e9a6b4f478fcf4a25d4c97095d286
       size: 4287459
     - path: reports/monitoring/drift_later.summary.json
       hash: md5
-      md5: f2c9076491f76b3ff70b1348866f0f89
+      md5: fb481583bdacf561ba50c07dff5cba52
       size: 6218
     - path: reports/monitoring/drift_test.html
       hash: md5
@@ -1040,8 +1040,8 @@ stages:
       size: 6135
     - path: reports/monitoring/drift_trend.csv
       hash: md5
-      md5: eb7e351b5ca1814a6e4c836191ad628a
-      size: 545
+      md5: 9fd3dae29e2bc22fe3434bd98538de8b
+      size: 325
   metrics:
     cmd: python -m finguard.mlops metrics
     deps:
@@ -1152,8 +1152,8 @@ stages:
       size: 2043
     - path: artifacts/registry.json
       hash: md5
-      md5: cc1b22b2ede65c32ccb520fa97970688
-      size: 4173
+      md5: 9fb4707c52d398f37b638fd200c8530f
+      size: 11629
     - path: reports/tables/contracts_data.json
       hash: md5
       md5: 7c8cad3366676de7d9a9966baa519a0d
@@ -1248,3 +1248,52 @@ stages:
       hash: md5
       md5: 996c818694b0d472835f6df0ab523274
       size: 2834
+  knowledge_base_v2:
+    cmd:
+    - python -m finguard.rag build --chunker v2 --embedder pinned --index-dir 
+      data/corpus/index_v2
+    - python -m finguard.rag evaluate --questions v2 --index-dir 
+      data/corpus/index_v2 --reranker pinned --note "dvc repro"
+    deps:
+    - path: corpus/docs
+      hash: md5
+      md5: a873562c6915f6a1f077e3a41a95eadf.dir
+      size: 23770
+      nfiles: 3
+    - path: corpus/questions_v2.jsonl
+      hash: md5
+      md5: 1248d291c239580c0cd1e8574eff828d
+      size: 24761
+    - path: corpus/questions_v2_frozen.json
+      hash: md5
+      md5: 62c29e48a90cb0fb1e205a5cf5136f23
+      size: 279
+    - path: corpus/registry.json
+      hash: md5
+      md5: cf4485264915f3293bd0765d476a091b
+      size: 8502
+    - path: corpus/retrieval_pins.json
+      hash: md5
+      md5: 0328d6971fa0c3393231ca70becfc189
+      size: 751
+    - path: data/corpus/raw
+      hash: md5
+      md5: 9912ae601aac84326c9cd84b7bf27c63.dir
+      size: 9522930
+      nfiles: 8
+    - path: src/finguard/rag
+      hash: md5
+      md5: b5e6d15365892f99907aee3b437dece1.dir
+      size: 386376
+      nfiles: 25
+    outs:
+    - path: data/corpus/index_v2
+      hash: md5
+      md5: 3c573444b6dd49f8710c817e34e20437.dir
+      size: 127952290
+      nfiles: 6
+    - path: reports/retrieval
+      hash: md5
+      md5: 44d43a95237e2d8438bfa7b29718e4b9.dir
+      size: 267082
+      nfiles: 23

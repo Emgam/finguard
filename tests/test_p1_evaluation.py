@@ -96,7 +96,6 @@ def test_block_paired_difference():
 
 def _groups_world(tmp_path, monkeypatch):
     """Synthetic labelled period with a real FeatureBuilder, saved predictions and notebook 08's table."""
-    import pandas as pd
     from finguard import config as C
     rs = np.random.RandomState(3)
     day = np.repeat(np.arange(182), 8)

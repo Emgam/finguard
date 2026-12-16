@@ -8,7 +8,9 @@
     - ``LsaEmbedder`` otherwise: TF-IDF over word unigrams and bigrams, reduced with truncated
       SVD (latent semantic analysis). It is the dense fallback used where no embedding model
       can be downloaded, and it is weaker on paraphrases.
-  Select with the environment variable ``FINGUARD_EMBEDDER`` (a model name, or "lsa").
+  Select with the environment variable ``FINGUARD_EMBEDDER`` (a model name, "lsa", or "pinned": the
+  embedder named in ``corpus/retrieval_pins.json``). A Hugging Face model is loaded at the commit pinned
+  there (``finguard.rag.pins``); with ``FINGUARD_REQUIRE_PINS=1`` an unpinned model is refused.
 * ``DenseIndex``: exact cosine search in NumPy with metadata filters. A corpus of 10-14
   documents gives a few thousand chunks, where exact search takes milliseconds; Qdrant can
   replace it behind the same interface.
@@ -107,10 +109,11 @@ class LsaEmbedder:
 class SentenceTransformerEmbedder:
     """Multilingual sentence embeddings (E5 models expect 'query: ' / 'passage: ' prefixes)."""
 
-    def __init__(self, model_name: str = "intfloat/multilingual-e5-small"):
+    def __init__(self, model_name: str = "intfloat/multilingual-e5-small", revision: str | None = None):
         from sentence_transformers import SentenceTransformer   # optional dependency
         self.name = model_name
-        self.model = SentenceTransformer(model_name)
+        self.revision = revision
+        self.model = SentenceTransformer(model_name, revision=revision) if revision else SentenceTransformer(model_name)
         self.e5 = "e5" in model_name.lower()
 
     def fit(self, texts: list[str]) -> "SentenceTransformerEmbedder":
@@ -127,12 +130,18 @@ class SentenceTransformerEmbedder:
         return self._embed(texts, "query: ")
 
 
-def make_embedder(name: str | None = None):
+def make_embedder(name: str | None = None, revision: str | None = None):
+    from finguard.rag import pins
     name = name or os.environ.get("FINGUARD_EMBEDDER") or "auto"            # empty = unset (Docker Compose)
+    if name == "pinned":
+        name = pins.serving("embedder")
     if name == "lsa":
         return LsaEmbedder()
+    model = pins.DEFAULT_EMBEDDER if name == "auto" else name
     try:
-        return SentenceTransformerEmbedder("intfloat/multilingual-e5-small" if name == "auto" else name)
+        return SentenceTransformerEmbedder(model, revision or pins.resolve_revision(model))
+    except pins.PinError:
+        raise
     except Exception:
         if name not in ("auto",):
             raise
@@ -148,6 +157,7 @@ class KnowledgeIndex:
     embedder: object
     vectors: np.ndarray
     version: str
+    meta: dict = field(default_factory=dict)          # chunker settings etc., written to the manifest
 
     @staticmethod
     def build(chunks: list[dict], docs: dict, embedder=None) -> "KnowledgeIndex":
@@ -160,6 +170,8 @@ class KnowledgeIndex:
             h.update(c["chunk_id"].encode())
             h.update(c["indexed_text"].encode())
         h.update(emb.name.encode())
+        if getattr(emb, "revision", None):                     # a pinned model: its commit is part of the version
+            h.update(emb.revision.encode())
         return KnowledgeIndex(chunks, docs, bm25, emb, vectors, h.hexdigest()[:16])
 
     def save(self, directory: str | Path) -> Path:
@@ -171,10 +183,14 @@ class KnowledgeIndex:
         np.save(d / "vectors.npy", self.vectors)
         lsa = self.embedder if isinstance(self.embedder, LsaEmbedder) else None
         with open(d / "index.pkl", "wb") as f:
-            pickle.dump({"bm25": self.bm25, "lsa": lsa, "embedder": self.embedder.name}, f, protocol=pickle.HIGHEST_PROTOCOL)
-        (d / "manifest.json").write_text(json.dumps({
-            "index_version": self.version, "embedder": self.embedder.name, "n_chunks": len(self.chunks),
-            "documents": {k: {"sha256": v.get("sha256"), "title": v.get("title")} for k, v in self.docs.items()}}, indent=1), encoding="utf-8")
+            pickle.dump({"bm25": self.bm25, "lsa": lsa, "embedder": self.embedder.name,
+                         "embedder_revision": getattr(self.embedder, "revision", None)}, f, protocol=pickle.HIGHEST_PROTOCOL)
+        manifest = {"index_version": self.version, "embedder": self.embedder.name, "n_chunks": len(self.chunks),
+                    "documents": {k: {"sha256": v.get("sha256"), "title": v.get("title")} for k, v in self.docs.items()}}
+        if getattr(self.embedder, "revision", None):
+            manifest["embedder_revision"] = self.embedder.revision
+        manifest |= self.meta
+        (d / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         return d
 
     @staticmethod
@@ -183,6 +199,7 @@ class KnowledgeIndex:
         chunks = [json.loads(line) for line in Path(d / "chunks.jsonl").read_text(encoding="utf-8").splitlines()]
         with open(d / "index.pkl", "rb") as f:
             obj = pickle.load(f)
-        emb = obj["lsa"] if obj["lsa"] is not None else SentenceTransformerEmbedder(obj["embedder"])
+        emb = obj["lsa"] if obj["lsa"] is not None else SentenceTransformerEmbedder(obj["embedder"], obj.get("embedder_revision"))
         manifest = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
-        return KnowledgeIndex(chunks, docs, obj["bm25"], emb, np.load(d / "vectors.npy"), manifest["index_version"])
+        meta = {k: v for k, v in manifest.items() if k in ("chunker",)}
+        return KnowledgeIndex(chunks, docs, obj["bm25"], emb, np.load(d / "vectors.npy"), manifest["index_version"], meta)

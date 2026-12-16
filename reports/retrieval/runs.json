@@ -1,0 +1,80 @@
+[
+ {
+  "run_id": "ret-20261216-114534-v1-lsatfidfsvd256-lexicalv1-qv2",
+  "at": "2026-12-16 11:45:35",
+  "note": "Phase E baseline: Phase 3 index (chunker v1, LSA, lexical re-ranker) on question set v2",
+  "question_set": "v2",
+  "index_version": "4e38771857537a9d",
+  "chunker": "v1",
+  "embedder": "lsa-tfidf-svd256",
+  "embedder_revision": null,
+  "reranker": "lexical-v1",
+  "reranker_revision": null,
+  "chosen_variant": "bm25",
+  "chosen": {
+   "hit_at_1": 0.5,
+   "hit_at_5": 0.8064516129032258,
+   "mrr_at_10": 0.6192204301075269,
+   "precision_at_5": 0.1709677419354839,
+   "recall_at_5": 0.8064516129032258,
+   "citation_at_1": 0.3387096774193548,
+   "gold_label_at_5": 0.52
+  },
+  "label_accuracy": 0.5517241379310345,
+  "label_chunk_accuracy": 0.5070422535211268,
+  "abstention_test_accuracy": 0.7142857142857143,
+  "pins_problems": []
+ },
+ {
+  "run_id": "ret-20261216-114558-v2-lsatfidfsvd256-lexicalv1-qv2",
+  "at": "2026-12-16 11:45:58",
+  "note": "Phase E: section-aware chunker v2, LSA, lexical re-ranker, question set v2",
+  "question_set": "v2",
+  "index_version": "9d8bd00bbca155fe",
+  "chunker": "v2",
+  "embedder": "lsa-tfidf-svd256",
+  "embedder_revision": null,
+  "reranker": "lexical-v1",
+  "reranker_revision": null,
+  "chosen_variant": "bm25",
+  "chosen": {
+   "hit_at_1": 0.5161290322580645,
+   "hit_at_5": 0.7903225806451613,
+   "mrr_at_10": 0.6285330261136713,
+   "precision_at_5": 0.16774193548387098,
+   "recall_at_5": 0.7903225806451613,
+   "citation_at_1": 0.5967741935483871,
+   "gold_label_at_5": 0.9387755102040817
+  },
+  "label_accuracy": 0.9827586206896551,
+  "label_chunk_accuracy": 0.8591549295774648,
+  "abstention_test_accuracy": 0.6857142857142857,
+  "pins_problems": []
+ },
+ {
+  "run_id": "ret-20261216-141009-v2-lsatfidfsvd256-lexicalv1-qv2",
+  "at": "2026-12-16 14:10:09",
+  "note": "dvc repro",
+  "question_set": "v2",
+  "index_version": "9d8bd00bbca155fe",
+  "chunker": "v2",
+  "embedder": "lsa-tfidf-svd256",
+  "embedder_revision": null,
+  "reranker": "lexical-v1",
+  "reranker_revision": null,
+  "chosen_variant": "bm25",
+  "chosen": {
+   "hit_at_1": 0.5161290322580645,
+   "hit_at_5": 0.7903225806451613,
+   "mrr_at_10": 0.6285330261136713,
+   "precision_at_5": 0.16774193548387098,
+   "recall_at_5": 0.7903225806451613,
+   "citation_at_1": 0.5967741935483871,
+   "gold_label_at_5": 0.9387755102040817
+  },
+  "label_accuracy": 0.9827586206896551,
+  "label_chunk_accuracy": 0.8591549295774648,
+  "abstention_test_accuracy": 0.6857142857142857,
+  "pins_problems": []
+ }
+]

@@ -1,5 +1,9 @@
 # FinGuard AI · Phase 3 Knowledge Base Report
 
+> **Phase E note.** This report describes the frozen Phase 3 index (chunker v1). Its section labels were
+> wrong for many passages (e.g. Visa 10.4; FATF Recommendations 9, 10, 12, 16, 19, 20); the fix, pinned models and the
+> re-evaluation with citation metrics are in `reports/knowledge_base_phase_e.md`. The figures below are unchanged.
+
 **Scope:** the knowledge base behind the `policy_search` tool: 11 registered documents, hybrid retrieval with
 abstention, and its evaluation on a frozen question set
 **Produced by:** `python -m finguard.rag build`, `python -m finguard.rag evaluate` and notebook `10` (executed

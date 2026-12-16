@@ -1,0 +1,615 @@
+{
+ "run_id": "ret-20261216-141009-v2-lsatfidfsvd256-lexicalv1-qv2",
+ "at": "2026-12-16 14:10:09",
+ "note": "dvc repro",
+ "question_set": {
+  "name": "v2",
+  "sha256": "820b811ddcbe4a358312ff226a45539355c299a422b227dd84a990180472c328",
+  "frozen_at": "2026-12-16 11:37:40",
+  "n_questions": 74,
+  "note": "Phase E: Phase 3 questions with expected sections + 14 section-sensitive questions; frozen before any evaluation of the v2 index"
+ },
+ "index": {
+  "version": "9d8bd00bbca155fe",
+  "dir": "data/corpus/index_v2",
+  "n_chunks": 761,
+  "chunker": {
+   "version": "v2",
+   "target": 400,
+   "max_tokens": 500,
+   "min_tokens": 120,
+   "overlap": 0.12,
+   "merge_below": 300
+  },
+  "embedder": "lsa-tfidf-svd256",
+  "embedder_revision": null
+ },
+ "reranker": {
+  "name": "lexical-v1",
+  "revision": null
+ },
+ "pins": {
+  "models": {
+   "lsa-tfidf-svd256": {
+    "revision": null,
+    "kind": "local (no weights)"
+   },
+   "lexical-v1": {
+    "revision": null,
+    "kind": "local (no weights)"
+   }
+  },
+  "packages": {
+   "sentence-transformers": "6.2.0",
+   "transformers": "5.22.1",
+   "tokenizers": "0.23.3",
+   "torch": "2.15.0",
+   "huggingface-hub": "2.4.0",
+   "scikit-learn": "1.9.1"
+  },
+  "problems": [],
+  "pins_file": "retrieval_pins.json",
+  "pins_sha256": "3132f10276ad1524af8964f890aa31ec054e3c5942c0323e7c4ab5dfa7c2d55e"
+ },
+ "summary": [
+  {
+   "variant": "bm25",
+   "questions": 62,
+   "hit_at_1": 0.5161290322580645,
+   "hit_at_5": 0.7903225806451613,
+   "mrr_at_10": 0.6285330261136713,
+   "precision_at_5": 0.16774193548387098,
+   "recall_at_5": 0.7903225806451613,
+   "recall_at_10": 0.9032258064516129,
+   "doc_at_5": 0.9838709677419355,
+   "citation_at_1": 0.5967741935483871,
+   "gold_label_at_5": 0.9387755102040817
+  },
+  {
+   "variant": "dense",
+   "questions": 62,
+   "hit_at_1": 0.45161290322580644,
+   "hit_at_5": 0.7419354838709677,
+   "mrr_at_10": 0.5943292370711726,
+   "precision_at_5": 0.16129032258064516,
+   "recall_at_5": 0.7419354838709677,
+   "recall_at_10": 0.8870967741935484,
+   "doc_at_5": 0.9838709677419355,
+   "citation_at_1": 0.4838709677419355,
+   "gold_label_at_5": 0.9347826086956522
+  },
+  {
+   "variant": "hybrid",
+   "questions": 62,
+   "hit_at_1": 0.5161290322580645,
+   "hit_at_5": 0.8064516129032258,
+   "mrr_at_10": 0.6322772657450076,
+   "precision_at_5": 0.17419354838709677,
+   "recall_at_5": 0.8064516129032258,
+   "recall_at_10": 0.8709677419354839,
+   "doc_at_5": 0.9838709677419355,
+   "citation_at_1": 0.5806451612903226,
+   "gold_label_at_5": 0.94
+  },
+  {
+   "variant": "hybrid_rerank",
+   "questions": 62,
+   "hit_at_1": 0.5645161290322581,
+   "hit_at_5": 0.7580645161290323,
+   "mrr_at_10": 0.6542754736303124,
+   "precision_at_5": 0.16774193548387098,
+   "recall_at_5": 0.7580645161290323,
+   "recall_at_10": 0.8709677419354839,
+   "doc_at_5": 0.9838709677419355,
+   "citation_at_1": 0.5967741935483871,
+   "gold_label_at_5": 0.9361702127659575
+  }
+ ],
+ "by_split": [
+  {
+   "variant": "bm25",
+   "split": "dev",
+   "questions": 33,
+   "hit_at_1": 0.6060606060606061,
+   "hit_at_5": 0.8181818181818182,
+   "mrr_at_10": 0.6800865800865801,
+   "precision_at_5": 0.16363636363636364,
+   "recall_at_5": 0.8181818181818182,
+   "recall_at_10": 0.9090909090909091,
+   "doc_at_5": 0.9696969696969697,
+   "citation_at_1": 0.6363636363636364,
+   "gold_label_at_5": 0.9629629629629629
+  },
+  {
+   "variant": "bm25",
+   "split": "test",
+   "questions": 29,
+   "hit_at_1": 0.41379310344827586,
+   "hit_at_5": 0.7586206896551724,
+   "mrr_at_10": 0.5698686371100163,
+   "precision_at_5": 0.1724137931034483,
+   "recall_at_5": 0.7586206896551724,
+   "recall_at_10": 0.896551724137931,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.5517241379310345,
+   "gold_label_at_5": 0.9090909090909091
+  },
+  {
+   "variant": "dense",
+   "split": "dev",
+   "questions": 33,
+   "hit_at_1": 0.45454545454545453,
+   "hit_at_5": 0.7575757575757576,
+   "mrr_at_10": 0.6016354016354016,
+   "precision_at_5": 0.15151515151515152,
+   "recall_at_5": 0.7575757575757576,
+   "recall_at_10": 0.9090909090909091,
+   "doc_at_5": 0.9696969696969697,
+   "citation_at_1": 0.45454545454545453,
+   "gold_label_at_5": 0.96
+  },
+  {
+   "variant": "dense",
+   "split": "test",
+   "questions": 29,
+   "hit_at_1": 0.4482758620689655,
+   "hit_at_5": 0.7241379310344828,
+   "mrr_at_10": 0.5860153256704981,
+   "precision_at_5": 0.1724137931034483,
+   "recall_at_5": 0.7241379310344828,
+   "recall_at_10": 0.8620689655172413,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.5172413793103449,
+   "gold_label_at_5": 0.9047619047619048
+  },
+  {
+   "variant": "hybrid",
+   "split": "dev",
+   "questions": 33,
+   "hit_at_1": 0.5757575757575758,
+   "hit_at_5": 0.8484848484848485,
+   "mrr_at_10": 0.6833694083694084,
+   "precision_at_5": 0.1696969696969697,
+   "recall_at_5": 0.8484848484848485,
+   "recall_at_10": 0.9090909090909091,
+   "doc_at_5": 0.9696969696969697,
+   "citation_at_1": 0.6060606060606061,
+   "gold_label_at_5": 0.9642857142857143
+  },
+  {
+   "variant": "hybrid",
+   "split": "test",
+   "questions": 29,
+   "hit_at_1": 0.4482758620689655,
+   "hit_at_5": 0.7586206896551724,
+   "mrr_at_10": 0.5741379310344827,
+   "precision_at_5": 0.1793103448275862,
+   "recall_at_5": 0.7586206896551724,
+   "recall_at_10": 0.8275862068965517,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.5517241379310345,
+   "gold_label_at_5": 0.9090909090909091
+  },
+  {
+   "variant": "hybrid_rerank",
+   "split": "dev",
+   "questions": 33,
+   "hit_at_1": 0.6060606060606061,
+   "hit_at_5": 0.7575757575757576,
+   "mrr_at_10": 0.6794131794131795,
+   "precision_at_5": 0.1575757575757576,
+   "recall_at_5": 0.7575757575757576,
+   "recall_at_10": 0.8787878787878788,
+   "doc_at_5": 0.9696969696969697,
+   "citation_at_1": 0.6060606060606061,
+   "gold_label_at_5": 0.96
+  },
+  {
+   "variant": "hybrid_rerank",
+   "split": "test",
+   "questions": 29,
+   "hit_at_1": 0.5172413793103449,
+   "hit_at_5": 0.7586206896551724,
+   "mrr_at_10": 0.6256704980842912,
+   "precision_at_5": 0.1793103448275862,
+   "recall_at_5": 0.7586206896551724,
+   "recall_at_10": 0.8620689655172413,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.5862068965517241,
+   "gold_label_at_5": 0.9090909090909091
+  }
+ ],
+ "by_origin": [
+  {
+   "variant": "bm25",
+   "origin": "phase-e-sections",
+   "questions": 12,
+   "hit_at_1": 0.75,
+   "hit_at_5": 0.75,
+   "mrr_at_10": 0.7723214285714285,
+   "precision_at_5": 0.15,
+   "recall_at_5": 0.75,
+   "recall_at_10": 0.9166666666666666,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.75,
+   "gold_label_at_5": 1.0
+  },
+  {
+   "variant": "bm25",
+   "origin": "phase3",
+   "questions": 50,
+   "hit_at_1": 0.46,
+   "hit_at_5": 0.8,
+   "mrr_at_10": 0.5940238095238095,
+   "precision_at_5": 0.172,
+   "recall_at_5": 0.8,
+   "recall_at_10": 0.9,
+   "doc_at_5": 0.98,
+   "citation_at_1": 0.56,
+   "gold_label_at_5": 0.925
+  },
+  {
+   "variant": "dense",
+   "origin": "phase-e-sections",
+   "questions": 12,
+   "hit_at_1": 0.5833333333333334,
+   "hit_at_5": 0.8333333333333334,
+   "mrr_at_10": 0.6944444444444445,
+   "precision_at_5": 0.16666666666666666,
+   "recall_at_5": 0.8333333333333334,
+   "recall_at_10": 0.8333333333333334,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.5833333333333334,
+   "gold_label_at_5": 1.0
+  },
+  {
+   "variant": "dense",
+   "origin": "phase3",
+   "questions": 50,
+   "hit_at_1": 0.42,
+   "hit_at_5": 0.72,
+   "mrr_at_10": 0.5703015873015873,
+   "precision_at_5": 0.16,
+   "recall_at_5": 0.72,
+   "recall_at_10": 0.9,
+   "doc_at_5": 0.98,
+   "citation_at_1": 0.46,
+   "gold_label_at_5": 0.9166666666666666
+  },
+  {
+   "variant": "hybrid",
+   "origin": "phase-e-sections",
+   "questions": 12,
+   "hit_at_1": 0.6666666666666666,
+   "hit_at_5": 0.8333333333333334,
+   "mrr_at_10": 0.7361111111111112,
+   "precision_at_5": 0.16666666666666666,
+   "recall_at_5": 0.8333333333333334,
+   "recall_at_10": 0.8333333333333334,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.6666666666666666,
+   "gold_label_at_5": 1.0
+  },
+  {
+   "variant": "hybrid",
+   "origin": "phase3",
+   "questions": 50,
+   "hit_at_1": 0.48,
+   "hit_at_5": 0.8,
+   "mrr_at_10": 0.6073571428571429,
+   "precision_at_5": 0.17600000000000002,
+   "recall_at_5": 0.8,
+   "recall_at_10": 0.88,
+   "doc_at_5": 0.98,
+   "citation_at_1": 0.56,
+   "gold_label_at_5": 0.925
+  },
+  {
+   "variant": "hybrid_rerank",
+   "origin": "phase-e-sections",
+   "questions": 12,
+   "hit_at_1": 0.75,
+   "hit_at_5": 0.8333333333333334,
+   "mrr_at_10": 0.8009259259259259,
+   "precision_at_5": 0.16666666666666666,
+   "recall_at_5": 0.8333333333333334,
+   "recall_at_10": 0.9166666666666666,
+   "doc_at_5": 1.0,
+   "citation_at_1": 0.75,
+   "gold_label_at_5": 1.0
+  },
+  {
+   "variant": "hybrid_rerank",
+   "origin": "phase3",
+   "questions": 50,
+   "hit_at_1": 0.52,
+   "hit_at_5": 0.74,
+   "mrr_at_10": 0.619079365079365,
+   "precision_at_5": 0.168,
+   "recall_at_5": 0.74,
+   "recall_at_10": 0.86,
+   "doc_at_5": 0.98,
+   "citation_at_1": 0.56,
+   "gold_label_at_5": 0.918918918918919
+  }
+ ],
+ "chosen_variant": "bm25",
+ "selection_rule": "simplest variant with development-half Hit@5 >= 0.80",
+ "abstention": {
+  "variant": "bm25",
+  "tuned_on": "dev",
+  "reranker": "lexical-v1",
+  "embedder": "lsa-tfidf-svd256",
+  "index_version": "9d8bd00bbca155fe",
+  "rule": "abstain if a name in the question is in no returned passage, or if confidence < threshold (threshold tuned on dev alone)",
+  "threshold": 0.7523061258096801,
+  "grounding_check": true,
+  "dev": {
+   "unanswerable": 6,
+   "correct_abstentions": 6,
+   "answerable": 33,
+   "false_abstentions": 12,
+   "hit@5_after_abstention": 0.5757575757575758
+  },
+  "test": {
+   "unanswerable": 6,
+   "correct_abstentions": 5,
+   "answerable": 29,
+   "false_abstentions": 10,
+   "hit@5_after_abstention": 0.5862068965517241
+  },
+  "all": {
+   "unanswerable": 12,
+   "correct_abstentions": 11,
+   "answerable": 62,
+   "false_abstentions": 22,
+   "hit@5_after_abstention": 0.5806451612903226
+  },
+  "ablations": {
+   "threshold_only": {
+    "threshold": 0.7523061258096801,
+    "grounding_check": false,
+    "dev": {
+     "unanswerable": 6,
+     "correct_abstentions": 6,
+     "answerable": 33,
+     "false_abstentions": 12,
+     "hit@5_after_abstention": 0.5757575757575758
+    },
+    "test": {
+     "unanswerable": 6,
+     "correct_abstentions": 5,
+     "answerable": 29,
+     "false_abstentions": 9,
+     "hit@5_after_abstention": 0.5862068965517241
+    },
+    "all": {
+     "unanswerable": 12,
+     "correct_abstentions": 11,
+     "answerable": 62,
+     "false_abstentions": 21,
+     "hit@5_after_abstention": 0.5806451612903226
+    }
+   },
+   "grounding_only": {
+    "threshold": 0.0,
+    "grounding_check": true,
+    "dev": {
+     "unanswerable": 6,
+     "correct_abstentions": 4,
+     "answerable": 33,
+     "false_abstentions": 1,
+     "hit@5_after_abstention": 0.8181818181818182
+    },
+    "test": {
+     "unanswerable": 6,
+     "correct_abstentions": 2,
+     "answerable": 29,
+     "false_abstentions": 1,
+     "hit@5_after_abstention": 0.7586206896551724
+    },
+    "all": {
+     "unanswerable": 12,
+     "correct_abstentions": 6,
+     "answerable": 62,
+     "false_abstentions": 2,
+     "hit@5_after_abstention": 0.7903225806451613
+    }
+   },
+   "jointly_tuned": {
+    "threshold": 0.6386653838081486,
+    "grounding_check": true,
+    "dev": {
+     "unanswerable": 6,
+     "correct_abstentions": 5,
+     "answerable": 33,
+     "false_abstentions": 3,
+     "hit@5_after_abstention": 0.7878787878787878
+    },
+    "test": {
+     "unanswerable": 6,
+     "correct_abstentions": 4,
+     "answerable": 29,
+     "false_abstentions": 2,
+     "hit@5_after_abstention": 0.7586206896551724
+    },
+    "all": {
+     "unanswerable": 12,
+     "correct_abstentions": 9,
+     "answerable": 62,
+     "false_abstentions": 5,
+     "hit@5_after_abstention": 0.7741935483870968
+    }
+   }
+  }
+ },
+ "abstention_accuracy": {
+  "rule": {
+   "dev": {
+    "accuracy": 0.6923076923076923,
+    "abstention_recall": 1.0,
+    "answer_rate": 0.6363636363636364,
+    "balanced_accuracy": 0.8181818181818181
+   },
+   "test": {
+    "accuracy": 0.6857142857142857,
+    "abstention_recall": 0.8333333333333334,
+    "answer_rate": 0.6551724137931034,
+    "balanced_accuracy": 0.7442528735632183
+   },
+   "all": {
+    "accuracy": 0.6891891891891891,
+    "abstention_recall": 0.9166666666666666,
+    "answer_rate": 0.6451612903225806,
+    "balanced_accuracy": 0.7809139784946236
+   }
+  },
+  "ablations": {
+   "threshold_only": {
+    "dev": {
+     "accuracy": 0.6923076923076923,
+     "abstention_recall": 1.0,
+     "answer_rate": 0.6363636363636364,
+     "balanced_accuracy": 0.8181818181818181
+    },
+    "test": {
+     "accuracy": 0.7142857142857143,
+     "abstention_recall": 0.8333333333333334,
+     "answer_rate": 0.6896551724137931,
+     "balanced_accuracy": 0.7614942528735633
+    },
+    "all": {
+     "accuracy": 0.7027027027027027,
+     "abstention_recall": 0.9166666666666666,
+     "answer_rate": 0.6612903225806451,
+     "balanced_accuracy": 0.7889784946236559
+    }
+   },
+   "grounding_only": {
+    "dev": {
+     "accuracy": 0.9230769230769231,
+     "abstention_recall": 0.6666666666666666,
+     "answer_rate": 0.9696969696969697,
+     "balanced_accuracy": 0.8181818181818181
+    },
+    "test": {
+     "accuracy": 0.8571428571428571,
+     "abstention_recall": 0.3333333333333333,
+     "answer_rate": 0.9655172413793104,
+     "balanced_accuracy": 0.6494252873563219
+    },
+    "all": {
+     "accuracy": 0.8918918918918919,
+     "abstention_recall": 0.5,
+     "answer_rate": 0.967741935483871,
+     "balanced_accuracy": 0.7338709677419355
+    }
+   },
+   "jointly_tuned": {
+    "dev": {
+     "accuracy": 0.8974358974358975,
+     "abstention_recall": 0.8333333333333334,
+     "answer_rate": 0.9090909090909091,
+     "balanced_accuracy": 0.8712121212121212
+    },
+    "test": {
+     "accuracy": 0.8857142857142857,
+     "abstention_recall": 0.6666666666666666,
+     "answer_rate": 0.9310344827586207,
+     "balanced_accuracy": 0.7988505747126436
+    },
+    "all": {
+     "accuracy": 0.8918918918918919,
+     "abstention_recall": 0.75,
+     "answer_rate": 0.9193548387096774,
+     "balanced_accuracy": 0.8346774193548387
+    }
+   }
+  }
+ },
+ "label_accuracy": {
+  "gold_quotes": 58,
+  "correct": 57,
+  "accuracy": 0.9827586206896551,
+  "chunks_checked": 71,
+  "chunks_correct": 61,
+  "chunk_accuracy": 0.8591549295774648
+ },
+ "label_errors": [
+  {
+   "id": "q06",
+   "chunk_id": "visa_dispute_management:0117",
+   "first_occurrence": true,
+   "label": "Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Early Resolution Tools",
+   "expected": "Rapid Dispute Resolution (RDR)"
+  },
+  {
+   "id": "q18",
+   "chunk_id": "eba_gl_2018_05:0113",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q18",
+   "chunk_id": "eba_gl_2018_05:0114",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q18",
+   "chunk_id": "eba_gl_2018_05:0116",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q18",
+   "chunk_id": "eba_gl_2018_05:0120",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q18",
+   "chunk_id": "eba_gl_2018_05:0127",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q19",
+   "chunk_id": "eba_gl_2018_05:0156",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 3: Frequency, reporting timelines and reporting period"
+  },
+  {
+   "id": "q20",
+   "chunk_id": "eba_gl_2018_05:0093",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q20",
+   "chunk_id": "eba_gl_2018_05:0110",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  },
+  {
+   "id": "q21",
+   "chunk_id": "eba_gl_2018_05:0144",
+   "first_occurrence": false,
+   "label": "5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis",
+   "expected": "Guideline 1: Payment transactions and fraudulent payment transactions"
+  }
+ ],
+ "unmapped_gold": [],
+ "faithfulness": {
+  "status": "not run",
+  "how": "python -m finguard.rag answer-eval --run ret-20261216-141009-v2-lsatfidfsvd256-lexicalv1-qv2 --llm groq"
+ }
+}

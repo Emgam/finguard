@@ -1,0 +1,297 @@
+id,split,answerable,variant,first_gold_rank,hit@1,hit@5,doc@5,rr@10,confidence,ungrounded,top_doc,origin,p@5,r@5,r@10,top_section,citation@1,gold_label@5
+q01,dev,True,bm25,1.0,True,True,True,1.0,0.6178894795551244,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,False,False
+q01,dev,True,dense,2.0,False,True,True,0.5,0.6178894795551244,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Related Guidance,False,False
+q01,dev,True,hybrid,1.0,True,True,True,1.0,0.6178894795551244,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,False,False
+q01,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.6178894795551244,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,False,False
+q02,test,True,bm25,,False,False,True,0.0,0.900500017240392,,visa_dispute_management,phase3,0.0,0.0,0.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What's Covered,False,
+q02,test,True,dense,,False,False,True,0.0,0.900500017240392,,visa_dispute_management,phase3,0.0,0.0,0.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What's Covered,False,
+q02,test,True,hybrid,,False,False,True,0.0,0.900500017240392,,visa_dispute_management,phase3,0.0,0.0,0.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What's Covered,False,
+q02,test,True,hybrid_rerank,,False,False,True,0.0,0.900500017240392,,visa_dispute_management,phase3,0.0,0.0,0.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What's Covered,False,
+q03,dev,True,bm25,,False,False,True,0.0,0.8511307067811394,,visa_dispute_management,phase3,0.0,0.0,0.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Frequently Asked Questions,False,
+q03,dev,True,dense,7.0,False,False,True,0.14285714285714285,0.8511307067811394,,visa_dispute_management,phase3,0.0,0.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What's Covered,False,
+q03,dev,True,hybrid,10.0,False,False,True,0.1,0.8511307067811394,,visa_dispute_management,phase3,0.0,0.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What's Covered,False,
+q03,dev,True,hybrid_rerank,10.0,False,False,True,0.1,0.8511307067811394,,visa_dispute_management,phase3,0.0,0.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Frequently Asked Questions,False,
+q04,test,True,bm25,1.0,True,True,True,1.0,0.9179469736912228,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q04,test,True,dense,1.0,True,True,True,1.0,0.9179469736912228,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q04,test,True,hybrid,1.0,True,True,True,1.0,0.9179469736912228,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q04,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.9179469736912228,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q05,dev,True,bm25,1.0,True,True,True,1.0,0.7593402169507812,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q05,dev,True,dense,1.0,True,True,True,1.0,0.7593402169507812,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q05,dev,True,hybrid,1.0,True,True,True,1.0,0.7593402169507812,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q05,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.7593402169507812,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Visa Secure (3-D Secure Authentication),True,True
+q06,test,True,bm25,1.0,True,True,True,1.0,0.8811062587138296,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Rapid Dispute Resolution (RDR),True,True
+q06,test,True,dense,1.0,True,True,True,1.0,0.8811062587138296,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Rapid Dispute Resolution (RDR),True,True
+q06,test,True,hybrid,1.0,True,True,True,1.0,0.8811062587138296,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Rapid Dispute Resolution (RDR),True,True
+q06,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.8811062587138296,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Rapid Dispute Resolution (RDR),True,True
+q07,dev,True,bm25,1.0,True,True,True,1.0,0.6757055911680596,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Ensure Receipts Are Legible,False,False
+q07,dev,True,dense,1.0,True,True,True,1.0,0.6757055911680596,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Ensure Receipts Are Legible,False,False
+q07,dev,True,hybrid,1.0,True,True,True,1.0,0.6757055911680596,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Ensure Receipts Are Legible,False,False
+q07,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.6757055911680596,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Ensure Receipts Are Legible,False,False
+q08,test,True,bm25,1.0,True,True,True,1.0,0.9566766254753971,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > CVV2 (Card Verification Value 2),True,True
+q08,test,True,dense,1.0,True,True,True,1.0,0.9566766254753971,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > CVV2 (Card Verification Value 2),True,True
+q08,test,True,hybrid,1.0,True,True,True,1.0,0.9566766254753971,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > CVV2 (Card Verification Value 2),True,True
+q08,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.9566766254753971,,visa_dispute_management,phase3,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > CVV2 (Card Verification Value 2),True,True
+q09,dev,True,bm25,3.0,False,True,True,0.3333333333333333,0.7941890494397541,,fatf_recommendations,phase3,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+q09,dev,True,dense,4.0,False,True,True,0.25,0.7941890494397541,,fatf_recommendations,phase3,0.2,1.0,1.0,"40. Other forms of international cooperation * > E. RESOURCES FOR OVERSIGHT, MONITORING, AND INVESTIGATION",False,False
+q09,dev,True,hybrid,3.0,False,True,True,0.3333333333333333,0.7941890494397541,,fatf_recommendations,phase3,0.2,1.0,1.0,"40. Other forms of international cooperation * > E. RESOURCES FOR OVERSIGHT, MONITORING, AND INVESTIGATION",False,False
+q09,dev,True,hybrid_rerank,5.0,False,True,True,0.2,0.7941890494397541,,fatf_recommendations,phase3,0.2,1.0,1.0,"40. Other forms of international cooperation * > E. RESOURCES FOR OVERSIGHT, MONITORING, AND INVESTIGATION",False,False
+q10,test,True,bm25,3.0,False,True,True,0.3333333333333333,0.8224888037800195,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Simplified CDD measures,False,False
+q10,test,True,dense,2.0,False,True,True,0.5,0.8224888037800195,,fatf_recommendations,phase3,0.2,1.0,1.0,21. Tipping-off and confidentiality,False,False
+q10,test,True,hybrid,3.0,False,True,True,0.3333333333333333,0.8224888037800195,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Simplified CDD measures,False,False
+q10,test,True,hybrid_rerank,3.0,False,True,True,0.3333333333333333,0.8224888037800195,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Simplified CDD measures,False,False
+q11,dev,True,bm25,1.0,True,True,True,1.0,0.619758383685125,,fatf_recommendations,phase3,0.2,1.0,1.0,11. Record-keeping,True,True
+q11,dev,True,dense,2.0,False,True,True,0.5,0.619758383685125,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > ASSESSING PROLIFERATION FINANCING RISKS AND APPLYING RISK-BASED MEASURES,False,True
+q11,dev,True,hybrid,1.0,True,True,True,1.0,0.619758383685125,,fatf_recommendations,phase3,0.2,1.0,1.0,11. Record-keeping,True,True
+q11,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.619758383685125,,fatf_recommendations,phase3,0.2,1.0,1.0,11. Record-keeping,True,True
+q12,test,True,bm25,4.0,False,True,True,0.25,0.5997983125187325,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Exceptions and Differentiated Requirements,False,False
+q12,test,True,dense,4.0,False,True,True,0.25,0.5997983125187325,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Exceptions and Differentiated Requirements,False,False
+q12,test,True,hybrid,3.0,False,True,True,0.3333333333333333,0.5997983125187325,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Exceptions and Differentiated Requirements,False,False
+q12,test,True,hybrid_rerank,3.0,False,True,True,0.3333333333333333,0.5997983125187325,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Exceptions and Differentiated Requirements,False,False
+q13,dev,True,bm25,2.0,False,True,True,0.5,0.6059426299448211,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Correspondent banking,False,False
+q13,dev,True,dense,1.0,True,True,True,1.0,0.6059426299448211,,fatf_recommendations,phase3,0.2,1.0,1.0,18. Internal controls and foreign branches and subsidiaries *,False,False
+q13,dev,True,hybrid,2.0,False,True,True,0.5,0.6059426299448211,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > Correspondent banking,False,False
+q13,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.6059426299448211,,fatf_recommendations,phase3,0.2,1.0,1.0,18. Internal controls and foreign branches and subsidiaries *,False,False
+q14,test,True,bm25,2.0,False,True,True,0.5,0.7858756495684864,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,True
+q14,test,True,dense,2.0,False,True,True,0.5,0.7858756495684864,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,True
+q14,test,True,hybrid,2.0,False,True,True,0.5,0.7858756495684864,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,True
+q14,test,True,hybrid_rerank,2.0,False,True,True,0.5,0.7858756495684864,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,True
+q15,dev,True,bm25,4.0,False,True,True,0.25,0.8198573539509251,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 29 (FINANCIAL INTELLIGENCE UNITS) A. GENERAL,False,True
+q15,dev,True,dense,1.0,True,True,True,1.0,0.8198573539509251,,fatf_recommendations,phase3,0.2,1.0,1.0,29. Financial intelligence units *,True,True
+q15,dev,True,hybrid,2.0,False,True,True,0.5,0.8198573539509251,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 29 (FINANCIAL INTELLIGENCE UNITS) A. GENERAL,False,True
+q15,dev,True,hybrid_rerank,5.0,False,True,True,0.2,0.8198573539509251,,fatf_recommendations,phase3,0.2,1.0,1.0,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 29 (FINANCIAL INTELLIGENCE UNITS) A. GENERAL,False,True
+q16,test,True,bm25,1.0,True,True,True,1.0,0.688040241047041,,fatf_recommendations,phase3,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+q16,test,True,dense,2.0,False,True,True,0.5,0.688040241047041,,fatf_recommendations,phase3,0.2,1.0,1.0,"40. Other forms of international cooperation * > D. RESPONSIBILITIES OF ORDERING, INTERMEDIARY AND BENEFICIARY FINANCIAL INSTITUTIONS INCLUDING MVTS Ordering (debtor) financial institution",False,False
+q16,test,True,hybrid,1.0,True,True,True,1.0,0.688040241047041,,fatf_recommendations,phase3,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+q16,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.688040241047041,,fatf_recommendations,phase3,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+q17,dev,True,bm25,6.0,False,False,True,0.16666666666666666,0.8314968289731952,,eba_gl_2018_05,phase3,0.0,0.0,1.0,3.1 Guidelines on fraud data reporting applicable to Payment Service Providers > Guideline 2: General data requirements,False,
+q17,dev,True,dense,,False,False,True,0.0,0.8472163165691231,,eba_gl_2018_05,phase3,0.0,0.0,0.0,Annex 2 - Data reporting requirements for payment service providers > A- Data breakdown for credit transfers,False,
+q17,dev,True,hybrid,8.0,False,False,True,0.125,0.8369278087620903,,eba_gl_2018_05,phase3,0.0,0.0,1.0,3.1 Guidelines on fraud data reporting applicable to Payment Service Providers > Guideline 2: General data requirements,False,
+q17,dev,True,hybrid_rerank,6.0,False,False,True,0.16666666666666666,0.8369278087620903,,eba_gl_2018_05,phase3,0.0,0.0,1.0,3.2 Guidelines on aggregate fraud data reporting by competent authorities to the EBA and the ECB > Guideline 1: Payment transactions and fraudulent payment transactions,True,
+q18,test,True,bm25,1.0,True,True,True,1.0,0.7021122277369769,,eba_gl_2018_05,phase3,0.8,1.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,False
+q18,test,True,dense,1.0,True,True,True,1.0,0.7021122277369769,,eba_gl_2018_05,phase3,0.8,1.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,False
+q18,test,True,hybrid,1.0,True,True,True,1.0,0.7021122277369769,,eba_gl_2018_05,phase3,0.8,1.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,False
+q18,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.7021122277369769,,eba_gl_2018_05,phase3,0.8,1.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,False
+q19,dev,True,bm25,10.0,False,False,True,0.1,0.6508291945794518,,eba_gl_2018_05,phase3,0.0,0.0,1.0,1. Executive Summary,False,
+q19,dev,True,dense,,False,False,True,0.0,0.5930912916902178,,eba_gl_2018_05,phase3,0.0,0.0,0.0,Annex 2 - Data reporting requirements for payment service providers > D- Data breakdown for card-based payments transactions to be reported by the ►A1 acquiring payment service provider (with a contractual relationship with the payment service user),False,
+q19,dev,True,hybrid,8.0,False,False,True,0.125,0.641661275266105,,eba_gl_2018_05,phase3,0.0,0.0,1.0,1. Executive Summary,False,
+q19,dev,True,hybrid_rerank,,False,False,True,0.0,0.6508291945794518,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,0.0,1. Introduction,False,
+q20,test,True,bm25,,False,False,True,0.0,0.673445981548484,,eba_gl_2018_05,phase3,0.0,0.0,0.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,
+q20,test,True,dense,8.0,False,False,True,0.125,0.673445981548484,,eba_gl_2018_05,phase3,0.0,0.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,
+q20,test,True,hybrid,10.0,False,False,True,0.1,0.673445981548484,,eba_gl_2018_05,phase3,0.0,0.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,
+q20,test,True,hybrid_rerank,,False,False,True,0.0,0.673445981548484,,eba_gl_2018_05,phase3,0.0,0.0,0.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,
+q21,dev,True,bm25,2.0,False,True,True,0.5,0.8188835635931935,,eba_gl_2018_05,phase3,0.2,1.0,1.0,3. Background and rationale > 3.2 Rationale > Scope and addressees,False,False
+q21,dev,True,dense,1.0,True,True,True,1.0,0.8188835635931935,,eba_gl_2018_05,phase3,0.2,1.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,False
+q21,dev,True,hybrid,1.0,True,True,True,1.0,0.8188835635931935,,eba_gl_2018_05,phase3,0.2,1.0,1.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,False
+q21,dev,True,hybrid_rerank,2.0,False,True,True,0.5,0.8188835635931935,,eba_gl_2018_05,phase3,0.4,1.0,1.0,3. Background and rationale > 3.2 Rationale > Scope and addressees,False,False
+q22,test,True,bm25,1.0,True,True,True,1.0,0.9126817443845208,,eba_gl_2018_05,phase3,0.2,1.0,1.0,3.2 Guidelines on aggregate fraud data reporting by competent authorities to the EBA and the ECB > Guideline 3: Practical data reporting,True,True
+q22,test,True,dense,1.0,True,True,True,1.0,0.9126817443845208,,eba_gl_2018_05,phase3,0.2,1.0,1.0,3.2 Guidelines on aggregate fraud data reporting by competent authorities to the EBA and the ECB > Guideline 3: Practical data reporting,True,True
+q22,test,True,hybrid,1.0,True,True,True,1.0,0.9126817443845208,,eba_gl_2018_05,phase3,0.2,1.0,1.0,3.2 Guidelines on aggregate fraud data reporting by competent authorities to the EBA and the ECB > Guideline 3: Practical data reporting,True,True
+q22,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.9126817443845208,,eba_gl_2018_05,phase3,0.2,1.0,1.0,3.2 Guidelines on aggregate fraud data reporting by competent authorities to the EBA and the ECB > Guideline 3: Practical data reporting,True,True
+q23,dev,True,bm25,1.0,True,True,True,1.0,0.8634048527987579,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q23,dev,True,dense,1.0,True,True,True,1.0,0.8634048527987579,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q23,dev,True,hybrid,1.0,True,True,True,1.0,0.8634048527987579,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q23,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.8634048527987579,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q24,test,True,bm25,1.0,True,True,True,1.0,0.8990329289396477,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q24,test,True,dense,1.0,True,True,True,1.0,0.8990329289396477,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q24,test,True,hybrid,1.0,True,True,True,1.0,0.8990329289396477,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q24,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.8990329289396477,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,Executive Summary,True,True
+q25,dev,True,bm25,10.0,False,False,True,0.1,0.719471312362858,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,1.0,3. Main fraud types,False,
+q25,dev,True,dense,8.0,False,False,True,0.125,0.719471312362858,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,1.0,2. Levels of payment fraud,False,
+q25,dev,True,hybrid,8.0,False,False,True,0.125,0.719471312362858,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,1.0,Executive Summary,True,
+q25,dev,True,hybrid_rerank,,False,False,True,0.0,0.719471312362858,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,0.0,3. Main fraud types,False,
+q26,test,True,bm25,,False,False,True,0.0,0.71407209281488,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,0.0,4. The impact of strong customer authentication (SCA) > 4.1 Use of SCA for electronically initiated payments,False,
+q26,test,True,dense,,False,False,True,0.0,0.7185365556460828,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,0.0,4. The impact of strong customer authentication (SCA) > 4.3 Transactions not authenticated via SCA,False,
+q26,test,True,hybrid,,False,False,True,0.0,0.71407209281488,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,0.0,4. The impact of strong customer authentication (SCA) > 4.2 Relative fraud levels for transactions with and without SCA and geographical location,False,
+q26,test,True,hybrid_rerank,,False,False,True,0.0,0.71407209281488,,eba_ecb_payment_fraud_2025,phase3,0.0,0.0,0.0,4. The impact of strong customer authentication (SCA),False,
+q27,dev,True,bm25,4.0,False,True,True,0.25,0.7727587975786279,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,5. Losses due to fraud,False,True
+q27,dev,True,dense,3.0,False,True,True,0.3333333333333333,0.7541181559367411,,eba_gl_2018_05,phase3,0.2,1.0,1.0,Annex 2 - Data reporting requirements for payment service providers > C- Data breakdown for card-based payment transactions to be reported by the ►A1 issuing payment service provider > Validation,False,True
+q27,dev,True,hybrid,3.0,False,True,True,0.3333333333333333,0.7727587975786279,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,5. Losses due to fraud,False,True
+q27,dev,True,hybrid_rerank,4.0,False,True,True,0.25,0.7727587975786279,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,5. Losses due to fraud > The distribution of fraud losses between PSUs and PSPs diverges significantly across the EEA.,False,True
+q28,test,True,bm25,2.0,False,True,True,0.5,0.6549972132457478,,eba_ecb_payment_fraud_2025,phase3,0.2,1.0,1.0,6. The geographical dimension of fraud,True,True
+q28,test,True,dense,1.0,True,True,True,1.0,0.6556849988956737,,eba_ecb_payment_fraud_2025,phase3,0.4,1.0,1.0,6. The geographical dimension of fraud,True,True
+q28,test,True,hybrid,1.0,True,True,True,1.0,0.6549972132457478,,eba_ecb_payment_fraud_2025,phase3,0.4,1.0,1.0,6. The geographical dimension of fraud,True,True
+q28,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.6549972132457478,,eba_ecb_payment_fraud_2025,phase3,0.4,1.0,1.0,6. The geographical dimension of fraud,True,True
+q29,dev,True,bm25,1.0,True,True,True,1.0,0.7662319747847841,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 41,False,False
+q29,dev,True,dense,1.0,True,True,True,1.0,0.7662319747847841,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 41,False,False
+q29,dev,True,hybrid,1.0,True,True,True,1.0,0.7662319747847841,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 41,False,False
+q29,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.7662319747847841,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 41,False,False
+q30,test,True,bm25,,False,False,True,0.0,0.7215904271192746,,bct_circulaire_2017_08,phase3,0.0,0.0,0.0,Art. 10 (nouveau),False,
+q30,test,True,dense,,False,False,True,0.0,0.7215904271192746,,bct_circulaire_2017_08,phase3,0.0,0.0,0.0,Art. 11,False,
+q30,test,True,hybrid,,False,False,True,0.0,0.7215904271192746,,bct_circulaire_2017_08,phase3,0.0,0.0,0.0,Art. 10 (nouveau),False,
+q30,test,True,hybrid_rerank,,False,False,True,0.0,0.7215904271192746,,bct_circulaire_2017_08,phase3,0.0,0.0,0.0,Art. 10 (nouveau),False,
+q31,dev,True,bm25,1.0,True,True,True,1.0,0.824759687002729,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 13,True,True
+q31,dev,True,dense,1.0,True,True,True,1.0,0.824759687002729,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 13,True,True
+q31,dev,True,hybrid,1.0,True,True,True,1.0,0.824759687002729,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 13,True,True
+q31,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.824759687002729,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Art. 13,True,True
+q32,test,True,bm25,4.0,False,True,True,0.25,0.856015797954004,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Article 6 (nouveau),False,True
+q32,test,True,dense,4.0,False,True,True,0.25,0.856015797954004,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Article 6 (nouveau),False,True
+q32,test,True,hybrid,3.0,False,True,True,0.3333333333333333,0.856015797954004,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Article 6 (nouveau),False,True
+q32,test,True,hybrid_rerank,3.0,False,True,True,0.3333333333333333,0.856015797954004,,bct_circulaire_2017_08,phase3,0.2,1.0,1.0,Article 6 (nouveau),False,True
+q33,dev,True,bm25,,False,False,False,0.0,0.6234620983843466,Tunisian,fatf_recommendations,phase3,0.0,0.0,0.0,13. Correspondent banking *,False,
+q33,dev,True,dense,,False,False,False,0.0,0.6234620983843466,Tunisian,fatf_recommendations,phase3,0.0,0.0,0.0,13. Correspondent banking *,False,
+q33,dev,True,hybrid,,False,False,False,0.0,0.6234620983843466,Tunisian,fatf_recommendations,phase3,0.0,0.0,0.0,13. Correspondent banking *,False,
+q33,dev,True,hybrid_rerank,,False,False,False,0.0,0.6234620983843466,Tunisian,fatf_recommendations,phase3,0.0,0.0,0.0,13. Correspondent banking *,False,
+q34,dev,True,bm25,3.0,False,True,True,0.3333333333333333,0.8036777824190675,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q34,dev,True,dense,1.0,True,True,True,1.0,0.8036777824190675,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF,True,True
+q34,dev,True,hybrid,2.0,False,True,True,0.5,0.8036777824190675,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q34,dev,True,hybrid_rerank,2.0,False,True,True,0.5,0.8036777824190675,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q35,test,True,bm25,2.0,False,True,True,0.5,0.7632250237670295,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > VA transactions,True,True
+q35,test,True,dense,1.0,True,True,True,1.0,0.7632250237670295,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF,True,True
+q35,test,True,hybrid,2.0,False,True,True,0.5,0.7632250237670295,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > VA transactions,True,True
+q35,test,True,hybrid_rerank,2.0,False,True,True,0.5,0.7632250237670295,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > VA transactions,True,True
+q36,dev,True,bm25,1.0,True,True,True,1.0,0.6893943958262816,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q36,dev,True,dense,1.0,True,True,True,1.0,0.6893943958262816,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q36,dev,True,hybrid,1.0,True,True,True,1.0,0.6893943958262816,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q36,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.6893943958262816,,fatf_cyber_enabled_fraud_2023,phase3,0.2,1.0,1.0,Annex A: Risk indicators for CEF > Customer transaction instructions and remarks,True,True
+q37,dev,True,bm25,5.0,False,True,True,0.2,0.9812808133203283,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,CONCLUSION,False,True
+q37,dev,True,dense,6.0,False,False,True,0.16666666666666666,0.9812808133203283,,frb_fraud_scam_together,phase3,0.0,0.0,1.0,CONCLUSION,False,
+q37,dev,True,hybrid,5.0,False,True,True,0.2,0.9812808133203283,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,CONCLUSION,False,True
+q37,dev,True,hybrid_rerank,6.0,False,False,True,0.16666666666666666,0.9812808133203283,,frb_fraud_scam_together,phase3,0.0,0.0,1.0,CONCLUSION,False,
+q38,test,True,bm25,8.0,False,False,True,0.125,0.839913029813105,,frb_fraudclassifier,phase3,0.0,0.0,1.0,,True,
+q38,test,True,dense,4.0,False,True,True,0.25,0.839913029813105,,frb_fraudclassifier,phase3,0.2,1.0,1.0,,True,True
+q38,test,True,hybrid,6.0,False,False,True,0.16666666666666666,0.839913029813105,,frb_fraudclassifier,phase3,0.0,0.0,1.0,,True,
+q38,test,True,hybrid_rerank,4.0,False,True,True,0.25,0.839913029813105,,frb_fraudclassifier,phase3,0.2,1.0,1.0,,True,True
+q39,dev,True,bm25,1.0,True,True,True,1.0,0.9365494518493869,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,,True,True
+q39,dev,True,dense,1.0,True,True,True,1.0,0.9365494518493869,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,,True,True
+q39,dev,True,hybrid,1.0,True,True,True,1.0,0.9365494518493869,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,,True,True
+q39,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.9365494518493869,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,,True,True
+q40,test,True,bm25,2.0,False,True,True,0.5,0.7593878983447209,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,CONCLUSION,True,True
+q40,test,True,dense,2.0,False,True,True,0.5,0.7593878983447209,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,CONCLUSION,True,True
+q40,test,True,hybrid,2.0,False,True,True,0.5,0.7593878983447209,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,CONCLUSION,True,True
+q40,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.7593878983447209,,frb_fraud_scam_together,phase3,0.2,1.0,1.0,,True,True
+q41,dev,True,bm25,1.0,True,True,True,1.0,0.8984439899799195,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q41,dev,True,dense,1.0,True,True,True,1.0,0.8984439899799195,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q41,dev,True,hybrid,1.0,True,True,True,1.0,0.8984439899799195,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q41,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.8984439899799195,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q42,test,True,bm25,1.0,True,True,True,1.0,0.8727686753303499,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q42,test,True,dense,1.0,True,True,True,1.0,0.8727686753303499,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q42,test,True,hybrid,1.0,True,True,True,1.0,0.8727686753303499,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q42,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.8727686753303499,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection,False,False
+q43,dev,True,bm25,1.0,True,True,True,1.0,0.8915668194441297,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection > 4. Column groups and what is disclosed,False,False
+q43,dev,True,dense,1.0,True,True,True,1.0,0.8915668194441297,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection > 4. Column groups and what is disclosed,False,False
+q43,dev,True,hybrid,1.0,True,True,True,1.0,0.8915668194441297,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection > 4. Column groups and what is disclosed,False,False
+q43,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.8915668194441297,,finguard_data_glossary,phase3,0.2,1.0,1.0,FinGuard data glossary: IEEE-CIS Fraud Detection > 4. Column groups and what is disclosed,False,False
+q44,dev,True,bm25,1.0,True,True,True,1.0,0.6923182848179787,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary,False,False
+q44,dev,True,dense,1.0,True,True,True,1.0,0.6923182848179787,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary,False,False
+q44,dev,True,hybrid,1.0,True,True,True,1.0,0.6923182848179787,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary,False,False
+q44,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.6923182848179787,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary,False,False
+q45,test,True,bm25,1.0,True,True,True,1.0,0.8396632582808405,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 4. Engineered features > 4.1 Proxy-entity features,True,True
+q45,test,True,dense,1.0,True,True,True,1.0,0.8396632582808405,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 4. Engineered features > 4.1 Proxy-entity features,True,True
+q45,test,True,hybrid,1.0,True,True,True,1.0,0.8396632582808405,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 4. Engineered features > 4.1 Proxy-entity features,True,True
+q45,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.8396632582808405,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 4. Engineered features > 4.1 Proxy-entity features,True,True
+q46,dev,True,bm25,1.0,True,True,True,1.0,0.8824182598151691,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 5. Novelty flags,True,True
+q46,dev,True,dense,1.0,True,True,True,1.0,0.8824182598151691,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 5. Novelty flags,True,True
+q46,dev,True,hybrid,1.0,True,True,True,1.0,0.8824182598151691,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 5. Novelty flags,True,True
+q46,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.8824182598151691,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 5. Novelty flags,True,True
+q47,test,True,bm25,4.0,False,True,True,0.25,0.7964812353686239,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 3. Reason families,False,True
+q47,test,True,dense,5.0,False,True,True,0.2,0.7964812353686239,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 4. Engineered features > 4.1 Proxy-entity features,False,True
+q47,test,True,hybrid,5.0,False,True,True,0.2,0.7964812353686239,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 3. Reason families,False,True
+q47,test,True,hybrid_rerank,5.0,False,True,True,0.2,0.7964812353686239,,finguard_feature_reason_glossary,phase3,0.2,1.0,1.0,FinGuard feature and reason-code glossary > 3. Reason families,False,True
+q48,dev,True,bm25,1.0,True,True,True,1.0,0.7990327000413762,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional),False,False
+q48,dev,True,dense,1.0,True,True,True,1.0,0.7990327000413762,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional),False,False
+q48,dev,True,hybrid,1.0,True,True,True,1.0,0.7990327000413762,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional),False,False
+q48,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.7990327000413762,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional),False,False
+q49,test,True,bm25,1.0,True,True,True,1.0,0.9084150632296673,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q49,test,True,dense,1.0,True,True,True,1.0,0.9084150632296673,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q49,test,True,hybrid,1.0,True,True,True,1.0,0.9084150632296673,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q49,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.9084150632296673,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q50,dev,True,bm25,1.0,True,True,True,1.0,0.9488432105595304,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q50,dev,True,dense,1.0,True,True,True,1.0,0.9488432105595304,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q50,dev,True,hybrid,1.0,True,True,True,1.0,0.9488432105595304,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+q50,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.9488432105595304,,finguard_investigation_playbook,phase3,0.2,1.0,1.0,FinGuard investigation playbook (fictional) > 6. Outcomes,False,False
+u01,dev,False,bm25,,False,False,False,0.0,0.6447226421973928,Mastercard,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,,
+u01,dev,False,dense,,False,False,False,0.0,0.6447226421973928,Mastercard,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,,
+u01,dev,False,hybrid,,False,False,False,0.0,0.6447226421973928,Mastercard,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,,
+u01,dev,False,hybrid_rerank,,False,False,False,0.0,0.6447226421973928,Mastercard,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > What you can do to help prevent this dispute,,
+u02,test,False,bm25,,False,False,False,0.0,0.5410867447889532,American|Express,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Understanding Disputes > What is a Dispute?,,
+u02,test,False,dense,,False,False,False,0.0,0.5407336510042441,American|Express,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > How to Use This Section,,
+u02,test,False,hybrid,,False,False,False,0.0,0.5410867447889532,American|Express,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Can you respond to this dispute?,,
+u02,test,False,hybrid_rerank,,False,False,False,0.0,0.5410867447889532,American|Express,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Can you respond to this dispute?,,
+u03,dev,False,bm25,,False,False,False,0.0,0.646439529355558,Tunisia,eba_ecb_payment_fraud_2025,phase3,,,,2. Levels of payment fraud,,
+u03,dev,False,dense,,False,False,False,0.0,0.6490374548873052,Tunisia,eba_ecb_payment_fraud_2025,phase3,,,,3. Main fraud types > 3.2 Fraud types by channel,,
+u03,dev,False,hybrid,,False,False,False,0.0,0.6490374548873052,Tunisia,eba_ecb_payment_fraud_2025,phase3,,,,2. Levels of payment fraud,,
+u03,dev,False,hybrid_rerank,,False,False,False,0.0,0.6490374548873052,Tunisia,eba_ecb_payment_fraud_2025,phase3,,,,3. Main fraud types > 3.2 Fraud types by channel,,
+u04,test,False,bm25,,False,False,False,0.0,0.6246053398888036,,eba_gl_2018_05,phase3,,,,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,,
+u04,test,False,dense,,False,False,False,0.0,0.6246053398888036,,eba_gl_2018_05,phase3,,,,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,,
+u04,test,False,hybrid,,False,False,False,0.0,0.6246053398888036,,eba_gl_2018_05,phase3,,,,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,,
+u04,test,False,hybrid_rerank,,False,False,False,0.0,0.6246053398888036,,eba_gl_2018_05,phase3,,,,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,,
+u05,dev,False,bm25,,False,False,False,0.0,0.7397702003448077,,eba_gl_2018_05,phase3,,,,"2. Subject matter, scope and definitions > Addressees",,
+u05,dev,False,dense,,False,False,False,0.0,0.6272912353023162,Visa,eba_ecb_payment_fraud_2025,phase3,,,,Executive Summary,,
+u05,dev,False,hybrid,,False,False,False,0.0,0.7397702003448077,Visa,eba_gl_2018_05,phase3,,,,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,,
+u05,dev,False,hybrid_rerank,,False,False,False,0.0,0.7397702003448077,Visa,eba_gl_2018_05,phase3,,,,"2. Subject matter, scope and definitions > Addressees",,
+u06,test,False,bm25,,False,False,False,0.0,0.6160021419978368,,eba_ecb_payment_fraud_2025,phase3,,,,2025 REPORT ON PAYMENT FRAUD,,
+u06,test,False,dense,,False,False,False,0.0,0.6160021419978368,,eba_ecb_payment_fraud_2025,phase3,,,,2025 REPORT ON PAYMENT FRAUD,,
+u06,test,False,hybrid,,False,False,False,0.0,0.6160021419978368,,eba_ecb_payment_fraud_2025,phase3,,,,2025 REPORT ON PAYMENT FRAUD,,
+u06,test,False,hybrid_rerank,,False,False,False,0.0,0.6160021419978368,,eba_ecb_payment_fraud_2025,phase3,,,,2025 REPORT ON PAYMENT FRAUD,,
+u07,dev,False,bm25,,False,False,False,0.0,0.4612782981212929,Tunisian|CTAF,eba_ecb_payment_fraud_2025,phase3,,,,Executive Summary,,
+u07,dev,False,dense,,False,False,False,0.0,0.4628756485568262,Tunisian|CTAF,fatf_recommendations,phase3,,,,21. Tipping-off and confidentiality,,
+u07,dev,False,hybrid,,False,False,False,0.0,0.4612782981212929,Tunisian|CTAF,fatf_recommendations,phase3,,,,23. DNFBPs: Other measures *,,
+u07,dev,False,hybrid_rerank,,False,False,False,0.0,0.4628756485568262,Tunisian|CTAF,fatf_recommendations,phase3,,,,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 22 (DNFBPS - CUSTOMER DUE DILIGENCE),,
+u08,test,False,bm25,,False,False,False,0.0,0.8096369036199473,,finguard_data_glossary,phase3,,,,FinGuard data glossary: IEEE-CIS Fraud Detection > 8. Drift between the labelled and later periods,,
+u08,test,False,dense,,False,False,False,0.0,0.8096369036199473,,finguard_data_glossary,phase3,,,,FinGuard data glossary: IEEE-CIS Fraud Detection > 8. Drift between the labelled and later periods,,
+u08,test,False,hybrid,,False,False,False,0.0,0.8096369036199473,,finguard_data_glossary,phase3,,,,FinGuard data glossary: IEEE-CIS Fraud Detection > 8. Drift between the labelled and later periods,,
+u08,test,False,hybrid_rerank,,False,False,False,0.0,0.8096369036199473,,finguard_data_glossary,phase3,,,,FinGuard data glossary: IEEE-CIS Fraud Detection > 8. Drift between the labelled and later periods,,
+u09,dev,False,bm25,,False,False,False,0.0,0.5485410537507969,Ethoca,finguard_investigation_playbook,phase3,,,,FinGuard investigation playbook (fictional),,
+u09,dev,False,dense,,False,False,False,0.0,0.5485410537507969,Mastercard|Ethoca,finguard_investigation_playbook,phase3,,,,FinGuard investigation playbook (fictional),,
+u09,dev,False,hybrid,,False,False,False,0.0,0.5485410537507969,Ethoca,finguard_investigation_playbook,phase3,,,,FinGuard investigation playbook (fictional),,
+u09,dev,False,hybrid_rerank,,False,False,False,0.0,0.5485410537507969,Ethoca,finguard_investigation_playbook,phase3,,,,FinGuard investigation playbook (fictional),,
+u10,test,False,bm25,,False,False,False,0.0,0.4427276107488156,Tunisia,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Tools and Techniques,,
+u10,test,False,dense,,False,False,False,0.0,0.4427276107488156,Tunisia,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Important Legal Notices and Disclaimer,,
+u10,test,False,hybrid,,False,False,False,0.0,0.4427276107488156,Tunisia,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Important Legal Notices and Disclaimer,,
+u10,test,False,hybrid_rerank,,False,False,False,0.0,0.4427276107488156,Tunisia,visa_dispute_management,phase3,,,,Visa Dispute Management Guide for Merchants > Best Practices to Minimize Disputes > Tools and Techniques,,
+n01,dev,True,bm25,1.0,True,True,True,1.0,0.7635283869966991,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Can you respond to this dispute?,False,False
+n01,dev,True,dense,1.0,True,True,True,1.0,0.7635283869966991,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Can you respond to this dispute?,False,False
+n01,dev,True,hybrid,1.0,True,True,True,1.0,0.7635283869966991,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Can you respond to this dispute?,False,False
+n01,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.7635283869966991,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Can you respond to this dispute?,False,False
+n02,test,True,bm25,2.0,False,True,True,0.5,0.85899973959275,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Understanding EMV Liability Shift,False,False
+n02,test,True,dense,2.0,False,True,True,0.5,0.85899973959275,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Understanding EMV Liability Shift,False,False
+n02,test,True,hybrid,2.0,False,True,True,0.5,0.85899973959275,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Understanding EMV Liability Shift,False,False
+n02,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.85899973959275,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Related Guidance,False,False
+n03,dev,True,bm25,2.0,False,True,True,0.5,1.0364457363392183,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > When this dispute typically occurs,False,False
+n03,dev,True,dense,1.0,True,True,True,1.0,1.0364457363392183,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > Related Guidance,False,False
+n03,dev,True,hybrid,2.0,False,True,True,0.5,1.0364457363392183,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > When this dispute typically occurs,False,False
+n03,dev,True,hybrid_rerank,2.0,False,True,True,0.5,1.0364457363392183,,visa_dispute_management,phase-e-sections,0.2,1.0,1.0,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > When this dispute typically occurs,False,False
+n04,test,True,bm25,1.0,True,True,True,1.0,0.7787687680850082,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,11. Record-keeping,False,False
+n04,test,True,dense,1.0,True,True,True,1.0,0.7787687680850082,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,11. Record-keeping,False,False
+n04,test,True,hybrid,1.0,True,True,True,1.0,0.7787687680850082,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,11. Record-keeping,False,False
+n04,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.7787687680850082,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,11. Record-keeping,False,False
+n05,dev,True,bm25,1.0,True,True,True,1.0,0.8853591707549648,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,13. Correspondent banking *,True,True
+n05,dev,True,dense,1.0,True,True,True,1.0,0.8853591707549648,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,13. Correspondent banking *,True,True
+n05,dev,True,hybrid,1.0,True,True,True,1.0,0.8853591707549648,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,13. Correspondent banking *,True,True
+n05,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.8853591707549648,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,13. Correspondent banking *,True,True
+n06,test,True,bm25,,False,False,True,0.0,0.6181349453090546,,fatf_recommendations,phase-e-sections,0.0,0.0,0.0,40. Other forms of international cooperation * > Assessing ML/TF risks,False,
+n06,test,True,dense,,False,False,True,0.0,0.6271685269234195,,fatf_recommendations,phase-e-sections,0.0,0.0,0.0,18. Internal controls and foreign branches and subsidiaries *,False,
+n06,test,True,hybrid,,False,False,True,0.0,0.6181349453090546,,fatf_recommendations,phase-e-sections,0.0,0.0,0.0,18. Internal controls and foreign branches and subsidiaries *,False,
+n06,test,True,hybrid_rerank,,False,False,True,0.0,0.6181349453090546,,fatf_recommendations,phase-e-sections,0.0,0.0,0.0,18. Internal controls and foreign branches and subsidiaries *,False,
+n07,dev,True,bm25,1.0,True,True,True,1.0,0.8544291797458587,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,15. New technologies,True,True
+n07,dev,True,dense,1.0,True,True,True,1.0,0.8544291797458587,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,15. New technologies,True,True
+n07,dev,True,hybrid,1.0,True,True,True,1.0,0.8544291797458587,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,15. New technologies,True,True
+n07,dev,True,hybrid_rerank,1.0,True,True,True,1.0,0.8544291797458587,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,15. New technologies,True,True
+n08,test,True,bm25,1.0,True,True,True,1.0,0.826117909815693,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,18. Internal controls and foreign branches and subsidiaries *,False,False
+n08,test,True,dense,1.0,True,True,True,1.0,0.826117909815693,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,18. Internal controls and foreign branches and subsidiaries *,False,False
+n08,test,True,hybrid,1.0,True,True,True,1.0,0.826117909815693,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,18. Internal controls and foreign branches and subsidiaries *,False,False
+n08,test,True,hybrid_rerank,2.0,False,True,True,0.5,0.826117909815693,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,40. Other forms of international cooperation * > G. EXISTING CUSTOMERS,False,False
+n09,dev,True,bm25,5.0,False,True,True,0.2,0.7665720797489732,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+n09,dev,True,dense,5.0,False,True,True,0.2,0.7665720797489732,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+n09,dev,True,hybrid,5.0,False,True,True,0.2,0.7665720797489732,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+n09,dev,True,hybrid_rerank,2.0,False,True,True,0.5,0.7665720797489732,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,8. Non-profit organisations *,False,False
+n10,test,True,bm25,1.0,True,True,True,1.0,0.8705818169562702,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,8. Non-profit organisations *,True,True
+n10,test,True,dense,3.0,False,True,True,0.3333333333333333,0.8705818169562702,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 8 (NON-PROFIT ORGANISATIONS) A. INTRODUCTION,False,True
+n10,test,True,hybrid,2.0,False,True,True,0.5,0.8705818169562702,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 8 (NON-PROFIT ORGANISATIONS) A. INTRODUCTION,False,True
+n10,test,True,hybrid_rerank,1.0,True,True,True,1.0,0.8705818169562702,,fatf_recommendations,phase-e-sections,0.2,1.0,1.0,8. Non-profit organisations *,True,True
+n11,dev,True,bm25,,False,False,True,0.0,0.6048709054294041,,eba_gl_2018_05,phase-e-sections,0.0,0.0,0.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,
+n11,dev,True,dense,,False,False,True,0.0,0.5798881700342873,,eba_gl_2018_05,phase-e-sections,0.0,0.0,0.0,Annex 2 - Data reporting requirements for payment service providers > A- Data breakdown for credit transfers,False,
+n11,dev,True,hybrid,,False,False,True,0.0,0.5789490542644266,,eba_gl_2018_05,phase-e-sections,0.0,0.0,0.0,Annex 2 - Data reporting requirements for payment service providers > A- Data breakdown for credit transfers,False,
+n11,dev,True,hybrid_rerank,,False,False,True,0.0,0.6048709054294041,,eba_gl_2018_05,phase-e-sections,0.0,0.0,0.0,5. Accompanying documents > 5.2 Feedback on the public consultation and on the opinion of the BSG > Summary of responses to the consultation and the EBA's analysis,False,
+n12,test,True,bm25,4.0,False,True,True,0.25,0.7761039169153917,BCT,bct_circulaire_2017_08,phase-e-sections,0.2,1.0,1.0,Art. 10 (nouveau),False,False
+n12,test,True,dense,7.0,False,False,True,0.14285714285714285,0.7761039169153917,BCT,bct_circulaire_2017_08,phase-e-sections,0.0,0.0,1.0,Art. 63,False,
+n12,test,True,hybrid,4.0,False,True,True,0.25,0.7761039169153917,BCT,bct_circulaire_2017_08,phase-e-sections,0.2,1.0,1.0,Art. 10 (nouveau),False,False
+n12,test,True,hybrid_rerank,2.0,False,True,True,0.5,0.7761039169153917,BCT,bct_circulaire_2017_08,phase-e-sections,0.2,1.0,1.0,Art. 10 (nouveau),False,False
+n13,dev,False,bm25,,False,False,False,0.0,0.6099548542295129,,fatf_recommendations,phase-e-sections,,,,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 15 (NEW TECHNOLOGIES),,
+n13,dev,False,dense,,False,False,False,0.0,0.6099548542295129,,fatf_recommendations,phase-e-sections,,,,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 6 (TARGETED FINANCIAL SANCTIONS RELATED TO TERRORISM AND TERRORIST FINANCING) A. OBJECTIVE,,
+n13,dev,False,hybrid,,False,False,False,0.0,0.6099548542295129,,fatf_recommendations,phase-e-sections,,,,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 6 (TARGETED FINANCIAL SANCTIONS RELATED TO TERRORISM AND TERRORIST FINANCING) A. OBJECTIVE,,
+n13,dev,False,hybrid_rerank,,False,False,False,0.0,0.6099548542295129,,fatf_recommendations,phase-e-sections,,,,40. Other forms of international cooperation * > INTERPRETIVE NOTE TO RECOMMENDATION 6 (TARGETED FINANCIAL SANCTIONS RELATED TO TERRORISM AND TERRORIST FINANCING) A. OBJECTIVE,,
+n14,test,False,bm25,,False,False,False,0.0,0.6412307219497464,,visa_dispute_management,phase-e-sections,,,,"Visa Dispute Management Guide for Merchants > How Disputes Are Reviewed in the Dispute Process > Why Dispute Category, Condition, and Timing Matter",,
+n14,test,False,dense,,False,False,False,0.0,0.6412307219497464,,visa_dispute_management,phase-e-sections,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > When this dispute typically occurs,,
+n14,test,False,hybrid,,False,False,False,0.0,0.6412307219497464,,visa_dispute_management,phase-e-sections,,,,Visa Dispute Management Guide for Merchants > Visa Dispute Categories and Conditions > When this dispute typically occurs,,
+n14,test,False,hybrid_rerank,,False,False,False,0.0,0.6412307219497464,,visa_dispute_management,phase-e-sections,,,,"Visa Dispute Management Guide for Merchants > How Disputes Are Reviewed in the Dispute Process > Why Dispute Category, Condition, and Timing Matter",,

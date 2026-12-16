@@ -10,7 +10,8 @@ Variants (compared in the evaluation, the simplest one meeting Hit@5 >= 0.80 is 
 Re-ranking is pluggable. With ``FINGUARD_RERANKER`` set to a cross-encoder model name (for
 example ``cross-encoder/mmarco-mMiniLMv2-L12-H384-v1``, multilingual) and the
 ``sentence-transformers`` package installed, a cross-encoder scores each (query, passage)
-pair. Without it, ``LexicalReranker`` is used: a fixed blend of IDF-weighted query coverage,
+pair; the model is loaded at the revision pinned in ``corpus/retrieval_pins.json``. Without
+it, ``LexicalReranker`` is used: a fixed blend of IDF-weighted query coverage,
 dense similarity, BM25 and exact identifier matches ("10.4", "R.16", "2018/05"). Its weights
 were set before evaluation and are not tuned on the questions.
 
@@ -82,19 +83,27 @@ class LexicalReranker:
 
 
 class CrossEncoderReranker:
-    def __init__(self, model_name: str):
+    def __init__(self, model_name: str, revision: str | None = None):
         from sentence_transformers import CrossEncoder           # optional dependency
         self.name = model_name
-        self.model = CrossEncoder(model_name)
+        self.revision = revision
+        self.model = CrossEncoder(model_name, revision=revision) if revision else CrossEncoder(model_name)
 
     def score(self, index: KnowledgeIndex, query: str, cand: np.ndarray, dense: np.ndarray, bm25: np.ndarray) -> np.ndarray:
         pairs = [(query, index.chunks[i]["indexed_text"]) for i in cand]
         return np.asarray(self.model.predict(pairs), dtype="float64")
 
 
-def make_reranker(name: str | None = None):
+def make_reranker(name: str | None = None, revision: str | None = None):
+    """``lexical`` (default), ``pinned`` (the re-ranker named in corpus/retrieval_pins.json) or a cross-encoder
+    model name, loaded at its pinned revision (``finguard.rag.pins``)."""
+    from finguard.rag import pins
     name = name or os.environ.get("FINGUARD_RERANKER") or "lexical"           # empty = unset (Docker Compose)
-    return LexicalReranker() if name in ("lexical", LexicalReranker.name) else CrossEncoderReranker(name)
+    if name == "pinned":
+        name = pins.serving("reranker")
+    if name in ("lexical", LexicalReranker.name):
+        return LexicalReranker()
+    return CrossEncoderReranker(name, revision or pins.resolve_revision(name))
 
 
 @dataclass

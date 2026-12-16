@@ -77,12 +77,16 @@ def test_markdown_parse_and_chunks_respect_sections():
         blocks = parse_markdown(p)
     kinds = [b.kind for b in blocks]
     assert kinds.count("heading") == 3 and kinds.count("table") == 1
-    chunks = chunk_blocks(blocks, "a")
-    # both sub-sections are short (< 300 tokens): they share one chunk, the second heading inline,
-    # and the two-row table (< 120 tokens) stays in the text
+    chunks = chunk_blocks(blocks, "a", section_aware=False)
+    # v1 (Phase 3): both sub-sections are short (< 300 tokens): they share one chunk, the second heading
+    # inline, and the two-row table (< 120 tokens) stays in the text; the chunk takes the first label
     assert len(chunks) == 1 and chunks[0].section == "Card disputes guide > Reason code 10.4"
     assert "Time limits." in chunks[0].text and "Response | 30" in chunks[0].text
     assert chunks[0].subsections == ("Time limits",)                                       # cited with the section
+    # v2: same single chunk, labelled with what its text has in common (the guide), both parts listed
+    chunks = chunk_blocks(blocks, "a")
+    assert len(chunks) == 1 and chunks[0].section == "Card disputes guide"
+    assert chunks[0].subsections == ("Reason code 10.4", "Time limits") and "Response | 30" in chunks[0].text
     long_text = " ".join(f"Sentence {i} explains the time limit rules for disputes in detail." for i in range(60))
     blocks = [Block("heading", "Guide", None, 1), Block("heading", "Long part", None, 2), Block("text", long_text, None),
               Block("heading", "Short part", None, 2), Block("text", "A short closing note.", None),

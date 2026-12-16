@@ -7,7 +7,7 @@ NB2B = notebooks/09_phase2_additions.ipynb
 NB3 = notebooks/10_knowledge_base.ipynb
 RUN_NB = $(shell command -v jupyter >/dev/null 2>&1 && echo "jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1" || echo "$(PY) tools/run_notebooks.py")
 
-.PHONY: install data validate notebooks eda eda-fallback test all all-phase2 phase2 phase2-notebooks phase2-fallback phase2b phase2b-notebook gate glossary kb kb-eval kb-notebook all-phase3 agents-eval agents-demo serve serve-demo demo release-check docker-up docker-demo install-mlops mlops-check contracts contracts-model drift track-sync mlflow-ui metrics pipeline dvc-dag dvc-repro install-locked baseline baseline-check env-lock env-check calibrate dvc-commit groups variants stage-status adopt reproduce dvc-remote
+.PHONY: install data validate notebooks eda eda-fallback test all all-phase2 phase2 phase2-notebooks phase2-fallback phase2b phase2b-notebook gate glossary kb kb-eval kb-serve kb-verify-phase3 kb-notebook all-phase3 agents-eval agents-demo serve serve-demo demo release-check docker-up docker-demo install-mlops mlops-check contracts contracts-model drift track-sync mlflow-ui metrics pipeline dvc-dag dvc-repro install-locked baseline baseline-check env-lock env-check calibrate dvc-commit groups variants stage-status adopt reproduce dvc-remote
 
 install:            ## editable install with dev tools
 	$(PY) -m pip install -e ".[dev]"
@@ -74,17 +74,23 @@ gate:               ## model quality gate (exit 1 blocks a release); registers t
 glossary:           ## regenerate the feature and reason-code glossary (a knowledge-base document)
 	$(PY) -m finguard.rag.glossary
 
-kb:                 ## Phase 3: parse, chunk and index the registered documents
-	$(PY) -m finguard.rag build
+kb:                 ## parse, chunk (section-aware v2) and index -> data/corpus/index_v2 (models from corpus/retrieval_pins.json)
+	$(PY) -m finguard.rag build --chunker v2 --embedder pinned --index-dir data/corpus/index_v2
 
-kb-eval:            ## Phase 3: retrieval evaluation on the frozen question set
-	$(PY) -m finguard.rag evaluate
+kb-eval:            ## evaluate index_v2 on the frozen question set v2 -> reports/retrieval/<run_id>/
+	$(PY) -m finguard.rag evaluate --questions v2 --index-dir data/corpus/index_v2 --reranker pinned
 
-kb-notebook:        ## notebook 10 (after `make kb kb-eval`)
+kb-serve:           ## serve the evaluated index_v2 to the policy_search tool (writes corpus/serving_index.json)
+	$(PY) -m finguard.rag serve --index-dir data/corpus/index_v2
+
+kb-verify-phase3:   ## rebuild the Phase 3 index in a temporary folder and compare with reports/tables (writes nothing)
+	$(PY) -m finguard.rag verify-phase3
+
+kb-notebook:        ## notebook 10 (Phase 3 tables; the DVC stage is frozen)
 	$(PY) tools/build_notebooks.py 10
 	$(RUN_NB) $(NB3)
 
-all-phase3: kb kb-eval kb-notebook test
+all-phase3: kb kb-eval test
 
 
 agents-eval:        ## Phase 4: the 20 scripted cases, orchestrated vs fallback (LLM from FINGUARD_LLM)

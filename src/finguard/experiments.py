@@ -201,7 +201,6 @@ def entity_aggregates(table: pd.DataFrame) -> pd.DataFrame:
     codes = pd.factorize(key, use_na_sentinel=True)[0].astype("int64")
     order, c, ts, pos, gstart = _sorted_blocks(codes, t)
     s = table.iloc[order].reset_index(drop=True)
-    g = pd.Series(c)
     prev = (pos - gstart).astype("float64")
     amt = s["TransactionAmt"].to_numpy(dtype="float64")
     cs = pd.Series(amt).groupby(c, sort=False).cumsum().to_numpy() - amt
@@ -625,9 +624,9 @@ def _latency_ms_per_10k(name: str, ctx: dict) -> float | None:
     import lightgbm as lgb
     exp = EXPERIMENTS.get(name)
     if name == BASELINE:
-        model, cols = P2.ART / f"lgbm_{P2.selected_codes()}" / "model.txt", None
+        model = P2.ART / f"lgbm_{P2.selected_codes()}" / "model.txt"
     elif exp is not None and exp.kind == "lightgbm" and latest_run(name) is not None:
-        model, cols = latest_run(name) / "model.txt", None
+        model = latest_run(name) / "model.txt"
     elif exp is not None and exp.kind == "hybrid":
         parts = [_latency_ms_per_10k(c, ctx) for c in exp.components]
         return None if None in parts else float(sum(parts))

@@ -225,7 +225,6 @@ class Scorer:
         idx = rows.to_numpy(dtype=int)
         feats = pd.DataFrame(np.asarray(fs.X[idx]), columns=fs.columns)
         if self.label_delay_days:
-            from finguard import experiments
             lab = self._label_cache[idx]
             for j, c in enumerate(["lab_known_txn", "lab_known_fraud", "lab_fraud_share", "lab_days_since_fraud"]):
                 feats[c] = lab[:, j]
