@@ -12,7 +12,7 @@
    "gate": "Data",
    "check": "data contracts (Pandera): raw, interim, features, scores",
    "passed": true,
-   "detail": "data: 8 contracts, 0 failed, 0 warning(s), 2026-12-16 14:41:15; model: 3 contracts, 0 failed, 0 warning(s), 2026-12-16 14:41:30"
+   "detail": "data: 8 contracts, 0 failed, 0 warning(s), 2026-12-16 15:25:13; model: 3 contracts, 0 failed, 0 warning(s), 2026-12-16 15:25:28"
   },
   {
    "gate": "Leakage",

@@ -66,8 +66,8 @@ stages:
     outs:
     - path: reports/tables/validation_results.csv
       hash: md5
-      md5: 75587bda00f53386f32adfea2fb9a31c
-      size: 2336
+      md5: fa4833ee2ebf87de10f56fe612b9da50
+      size: 2367
   lgbm:
     cmd: python -m finguard.phase2 --stage lgbm
     deps:
@@ -893,7 +893,7 @@ stages:
     outs:
     - path: reports/tables/contracts_data.json
       hash: md5
-      md5: bd82c02b58de260c4e474c53db3f54e7
+      md5: c0aaf4df925bd9f8954f1929d8d159d9
       size: 1903
   features:
     cmd: python -m finguard.phase2 --stage features
@@ -982,7 +982,7 @@ stages:
     outs:
     - path: reports/tables/contracts_model.json
       hash: md5
-      md5: af47eb921f79410fa7d1fdf32a6220b6
+      md5: 45e36e1d7bac1b94496142aff9995cc9
       size: 750
   monitoring:
     cmd: python -m finguard.mlops drift
@@ -1005,8 +1005,8 @@ stages:
       size: 83865139
     - path: src/finguard/mlops/drift.py
       hash: md5
-      md5: 27303caf80674f4e6b65c63935e7870d
-      size: 17371
+      md5: a72509b3c2fe0591f21a0495c340ffb4
+      size: 24031
     params:
       params.yaml:
         monitoring:
@@ -1020,28 +1020,28 @@ stages:
     outs:
     - path: reports/metrics/drift.json
       hash: md5
-      md5: cc7ab4f7700a486cd00923e5aaf2b862
-      size: 427
+      md5: ab9c44144d74c2f5b554ab979a62770d
+      size: 607
     - path: reports/monitoring/drift_later.html
       hash: md5
-      md5: 720bc9b9e2a94bc893353899eb19cab8
-      size: 4287459
+      md5: 4696df5da96afa6b4f752dc629285370
+      size: 4324281
     - path: reports/monitoring/drift_later.summary.json
       hash: md5
-      md5: e84b64a438327486aa8580e4cd535520
-      size: 6217
+      md5: ca47b3d90a2210ae4ef730757d2c82c5
+      size: 6803
     - path: reports/monitoring/drift_test.html
       hash: md5
-      md5: e817825ab3be6ca6125b287935abefd9
+      md5: 86a3f53415fc1239579cc89cdb2a60cc
       size: 4324095
     - path: reports/monitoring/drift_test.summary.json
       hash: md5
-      md5: 61cf2972ffabe2b51651762dd7713061
-      size: 6135
+      md5: c4982f6b3a1c69679b43930ef2d4af68
+      size: 6230
     - path: reports/monitoring/drift_trend.csv
       hash: md5
-      md5: eb7e351b5ca1814a6e4c836191ad628a
-      size: 545
+      md5: 5a110c21e0c2d1850136f0bfa58714dd
+      size: 616
   metrics:
     cmd: python -m finguard.mlops metrics
     deps:

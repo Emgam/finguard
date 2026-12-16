@@ -222,6 +222,54 @@ def test_drift_run_writes_reports(tmp_path, monkeypatch):
     assert stable["windows"]["test"]["decision"] == "stable"
 
 
+def test_one_window_run_keeps_the_other_window_and_injection_writes_elsewhere(tmp_path, monkeypatch):
+    """A later-only run must not drop the test month from drift.json / drift_trend.csv (it did on 15 Dec);
+    the injected shift raises an alert and writes only to its own folder."""
+    monkeypatch.setenv("FINGUARD_MLFLOW", "off")
+    frames = _drift_frames(shift=0.0, seed=5)
+    kw = dict(html=False, frames=frames, out_dir=tmp_path, metrics_path=tmp_path / "drift.json", log=lambda *a: None)
+    drift.run(("test", "later"), **kw)
+    drift.run(("later",), **kw)
+    flat = json.loads((tmp_path / "drift.json").read_text())
+    assert set(flat) == {"test", "later"}
+    assert set(pd.read_csv(tmp_path / "drift_trend.csv")["window"]) == {"test", "later"}
+    before = (tmp_path / "drift.json").read_text()
+    inj = drift.run(("test",), html=False, frames=frames, out_dir=tmp_path / "injected",
+                    metrics_path=tmp_path / "injected" / "drift.json", log=lambda *a: None, injected=True)
+    assert inj["windows"]["test"]["decision"] in ("review", "retrain review") and inj["windows"]["test"]["injected_shift"]
+    assert (tmp_path / "drift.json").read_text() == before                      # the real monitoring files untouched
+    shifted = drift.inject(frames["test"])
+    assert (shifted["TransactionAmt"] == frames["test"]["TransactionAmt"] * 2).all()
+    assert shifted[drift.SCORE].equals(frames["test"][drift.SCORE])               # inputs only
+
+
+def test_later_scores_come_from_the_champion_run(tmp_path, monkeypatch):
+    from finguard import registry
+    reg = {"aliases": {"champion": "m-v1"}, "models": [{"model_id": "m-v1", "model_sha256": "abc"}], "history": []}
+    monkeypatch.setattr(registry, "load", lambda *a, **k: reg)
+    monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    assert drift.champion_later_scores()[0] is None
+    sh = tmp_path / "challenger" / "x" / "shadow-x-1"
+    sh.mkdir(parents=True)
+    (sh / "summary.json").write_text(json.dumps({"run_id": "shadow-x-1", "created": "2026-12-15 19:00:00",
+                                                 "champion": {"model_version": "m-v1 (champion)"}}))
+    pd.DataFrame({config.KEY: [1, 2], "champion_probability": [0.1, 0.9], "champion_band": ["Low", "High"],
+                  "challenger_probability": [0.2, 0.8], "challenger_band": ["Low", "High"]}).to_csv(sh / "scores.csv.gz", index=False)
+    df, info = drift.champion_later_scores()
+    assert info["source"] == "shadow replay" and list(df.columns) == [config.KEY, drift.SCORE, "band"]
+    assert df[drift.SCORE].tolist() == [0.1, 0.9]
+    run = tmp_path / "inference" / "batch-1"
+    run.mkdir(parents=True)
+    (run / "metadata.json").write_text(json.dumps({"run_id": "batch-1", "created": "2026-12-01 10:00:00",
+                                                   "model_role": "champion", "model_sha256": "abc"}))
+    pd.DataFrame({config.KEY: [1, 2], "probability": [0.3, 0.7], "band": ["Low", "Medium"]}).to_csv(run / "predictions.csv.gz", index=False)
+    df, info = drift.champion_later_scores()
+    assert info["source"] == "batch run" and df[drift.SCORE].tolist() == [0.3, 0.7]   # a champion batch run comes first
+    reg["models"][0]["model_sha256"] = "other"                                          # not the champion's model
+    assert drift.champion_later_scores()[1]["source"] == "shadow replay"
+
+
 def test_evidently_snapshot_parsing():
     need("evidently")
     f = _drift_frames(shift=0.8)

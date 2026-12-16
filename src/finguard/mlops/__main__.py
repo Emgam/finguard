@@ -34,8 +34,9 @@ def cmd_drift(a) -> int:
     from finguard.mlops import drift
     windows = ("test", "later") if a.window == "all" else (a.window,)
     print(f"drift monitoring (Evidently {versions()['evidently'] or 'not installed: PSI only'}); reference = validation month")
-    res = drift.run(windows, html=not a.no_html)
-    print(f"decision: {res['decision'].upper()}  ->  {drift.OUT_DIR.relative_to(config.ROOT)}/")
+    res = drift.run(windows, html=not a.no_html, injected=a.inject)
+    out = drift.INJECTED_DIR if a.inject else drift.OUT_DIR
+    print(f"decision: {res['decision'].upper()}{' (injected shift)' if a.inject else ''}  ->  {out.relative_to(config.ROOT)}/")
     if a.fail_on != "never" and drift.LEVEL[res["decision"]] >= drift.LEVEL[{"review": "review", "retrain": "retrain review"}[a.fail_on]]:
         return 1
     return 0
@@ -148,6 +149,7 @@ def main() -> None:
     d.add_argument("--window", default="all", choices=["test", "later", "all"])
     d.add_argument("--no-html", action="store_true")
     d.add_argument("--fail-on", default="never", choices=["never", "review", "retrain"])
+    d.add_argument("--inject", action="store_true", help="documented input shift -> reports/monitoring/injected/ only")
     d.set_defaults(fn=cmd_drift)
     t = sub.add_parser("track", help="MLflow tracking")
     t.add_argument("action", choices=["sync", "status"])

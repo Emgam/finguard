@@ -6,6 +6,7 @@
     python -m finguard.agents evaluate [--llm ...]                  # the 20 scripted cases, both paths
     python -m finguard.agents evaluate --llm groq --cases c01-c10   # part of them (free-tier quotas) ...
     python -m finguard.agents evaluate --llm groq --resume          # ... and the rest later, one table
+    python -m finguard.agents evaluate --llm scripted --out reports/agents/index-<version>   # a new folder
     python -m finguard.agents decide CASE_ID --decision false_positive --analyst "L1 analyst" [--note "..."]
     python -m finguard.agents show CASE_ID                          # print a saved report
     python -m finguard.agents prompts [--lock]                      # prompt versions and lock status
@@ -53,11 +54,32 @@ def cmd_investigate(a) -> None:
           file=sys.stderr)
 
 
+def _protected(paths) -> list[str]:
+    """Those of ``paths`` the baseline manifest protects (a rerun would rewrite a delivered result)."""
+    from pathlib import Path
+    from finguard import baseline, config
+    try:
+        files = json.loads(baseline.MANIFEST.read_text(encoding="utf-8")).get("files", {})
+    except (OSError, ValueError):
+        return []
+    root = Path(config.ROOT).resolve()
+    rel = [Path(p).resolve().relative_to(root).as_posix() for p in paths if Path(p).resolve().is_relative_to(root)]
+    return [r for r in rel if r in files]
+
+
 def cmd_evaluate(a) -> None:
+    from pathlib import Path
+    from finguard import config
     from finguard.agents.evaluate import run, select_cases
     cases = select_cases(a.cases)
+    out = Path(a.out) if a.out else config.TABLE_DIR
     orch, fb = _orchestrators(a, both=not a.no_fallback)
-    res = run(orch, fb, cases=cases, label=a.note or "", resume=a.resume, pause=a.pause)
+    tag = f"_{orch.llm.name}" if getattr(orch.llm, "name", None) else ""
+    blocked = _protected([out / f"phase4_agent_cases{tag}.csv", out / f"phase4_agent_summary{tag}.json"])
+    if blocked:
+        sys.exit(f"{', '.join(blocked)} are delivered results protected by the baseline: "
+                 "write this run elsewhere with --out (e.g. reports/agents/index-<index version>)")
+    res = run(orch, fb, cases=cases, label=a.note or "", resume=a.resume, pause=a.pause, out_dir=out)
     print(json.dumps({"summary": res["summary"], "exit_criteria": res["exit_criteria"], "note": res["note"]}, indent=1, default=str))
 
 
@@ -100,6 +122,8 @@ def main() -> None:
             s.add_argument("--cases", default=None, help="subset, e.g. c01,c05,c13-c16 (default: all 20)")
             s.add_argument("--resume", action="store_true", help="keep this LLM's earlier rows; run only missing cases")
             s.add_argument("--pause", type=float, default=0.0, help="seconds to wait between cases (rate limits)")
+            s.add_argument("--out", default=None, help="folder for the table and summary (default reports/tables; "
+                                                       "the delivered scripted results there are protected)")
         s.add_argument("--llm", default=None, help="auto (Groq, then Ollama offline), groq, ollama, none, scripted, gemini, "
                                                   "openrouter, openai or anthropic (default: FINGUARD_LLM or auto)")
         s.add_argument("--graph", default=None, help="langgraph, builtin or auto (default: FINGUARD_GRAPH or auto)")

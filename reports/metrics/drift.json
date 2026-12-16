@@ -15,6 +15,12 @@
  "later": {
   "drifted_share": 0.0,
   "drifted_columns": 0,
-  "decision_level": 0
+  "decision_level": 0,
+  "evidently_psi": 0.0015,
+  "psi": 0.0045,
+  "alert_share_reference": 0.05,
+  "high_share_reference": 0.01,
+  "alert_share_current": 0.0527,
+  "high_share_current": 0.0102
  }
 }

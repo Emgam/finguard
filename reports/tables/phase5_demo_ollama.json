@@ -1,0 +1,75 @@
+{
+ "run_at": "2026-12-16 15:47:30",
+ "base_url": "http://127.0.0.1:8765",
+ "world": "real",
+ "transaction_id": 3492819,
+ "case_id": "C20261216-154637-171e3d",
+ "llm": {
+  "name": "ollama",
+  "model": "qwen2.5:3b-instruct-q4_K_M",
+  "lean": true,
+  "passage_chars": 600,
+  "requested": "ollama"
+ },
+ "path": "fallback",
+ "fallback_reason": "LLM unavailable: orchestrator: cannot reach http://localhost:11434/api/chat: timed out",
+ "outcome": "report",
+ "policy": {
+  "passed": true,
+  "claims": 11,
+  "cited": 11,
+  "numbers": 8,
+  "traceable": 8
+ },
+ "investigation_seconds": 52.66,
+ "tool_calls": 8,
+ "llm_calls": 1,
+ "alert_to_report_seconds": 54.98,
+ "max_seconds": 60.0,
+ "steps": [
+  {
+   "step": "alert queue",
+   "status": 200,
+   "seconds": 0.038
+  },
+  {
+   "step": "case view",
+   "status": 200,
+   "seconds": 0.724
+  },
+  {
+   "step": "investigation",
+   "status": 200,
+   "seconds": 54.177
+  },
+  {
+   "step": "report",
+   "status": 200,
+   "seconds": 0.04
+  }
+ ],
+ "versions": {
+  "api": "0.1.0",
+  "world": "real",
+  "prompts": [
+   "orchestrator@1.0.0",
+   "investigation@1.0.0",
+   "report@1.0.0"
+  ],
+  "model_version": "lgbm_numeric-v1 (champion)",
+  "index_version": "9d8bd00bbca155fe",
+  "embedder": "lsa-tfidf-svd256",
+  "reranker": "lexical-v1",
+  "retrieval_variant": "bm25",
+  "indicator_map": "1.0.0"
+ },
+ "version_headers": {
+  "x-finguard-api": "0.1.0",
+  "x-finguard-world": "real",
+  "x-finguard-prompts": "orchestrator@1.0.0,investigation@1.0.0,report@1.0.0",
+  "x-finguard-model": "lgbm_numeric-v1 (champion)",
+  "x-finguard-index": "9d8bd00bbca155fe"
+ },
+ "report_chars": 8977,
+ "passed": true
+}

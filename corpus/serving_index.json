@@ -1,0 +1,13 @@
+{
+ "index_dir": "data/corpus/index_v2",
+ "index_version": "9d8bd00bbca155fe",
+ "embedder": "lsa-tfidf-svd256",
+ "embedder_revision": null,
+ "chunker": "v2",
+ "reranker": "lexical-v1",
+ "reranker_revision": null,
+ "variant": "bm25",
+ "evaluation_run": "ret-20261216-141009-v2-lsatfidfsvd256-lexicalv1-qv2",
+ "set_at": "2026-12-16 15:21:52",
+ "note": "section-aware index"
+}

@@ -60,6 +60,10 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev,mlops]"
+      # Evidently 0.7.x is not in the mlops extra (or pandas 3 breaks it); install explicitly
+      # and keep pandas below 3 so evidently imports cleanly.
+      - name: Ensure Evidently and compatible pandas
+        run: pip install "evidently>=0.7,<0.8" "pandas<3"
       - name: DVC repository (dvc init when .dvc is not committed yet)
         run: |
           git config user.email ci@example.invalid && git config user.name ci

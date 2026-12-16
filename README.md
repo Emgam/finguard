@@ -20,7 +20,7 @@ reproducible pipeline with data and model versioning (DVC) and drift monitoring 
 - **Knowledge base.** The `policy_search` tool serves the Phase 3 index (`data/corpus/index`). The
   section-label fix (`index_v2`) is built and evaluated, not served.
 - **Not done.** E5 and cross-encoder evaluation, service metrics and monitoring panel, analyst-decision
-  readback, score drift on the later file, final clean-clone validation.
+  readback, final clean-clone validation.
 
 Step-by-step status against the audit plan: `reports/project_status.md`. Model card:
 `reports/model_cards/lgbm_numeric-v1.md`.
@@ -54,7 +54,12 @@ on test rows); drift, reference = validation month: test month 1 of 15 inputs dr
 on the reference (the reference was used for early stopping, so a drop is expected; the review
 threshold is a 15% relative drop): **stable** for the month, while its second and third weeks reach
 only PR-AUC 0.54-0.55 and are flagged for review; later file 0 of 15 inputs drifted overall, but its
-last 30-day slice (days 362-394) shows 5 of 15: the slice to watch.
+last 30-day slice (days 362-394) shows 5 of 15: the slice to watch. The later file's score is the
+champion's own, read from the run that already scored it (a champion batch run, else the shadow replay;
+named in `score_source`): score PSI 0.005 and alert share 5.3% over the file, 4.5%-6.4% per 30-day slice,
+all **stable**. An injected shift of the test month (`python -m finguard.mlops drift --window test
+--inject`, the shift is `INJECTED_SHIFT` in `drift.py`) is detected: 12 of 15 inputs drifted, **retrain
+review**; it writes only to `reports/monitoring/injected/`.
 
 First use of DVC on a machine that already has the outputs (nothing is retrained; the repository
 is already initialised for DVC, so no `dvc init`):

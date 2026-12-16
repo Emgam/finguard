@@ -1,15 +1,15 @@
 {
- "run_at": "2026-12-16 15:08:11",
+ "run_at": "2026-12-16 15:47:30",
  "passed": true,
  "skipped": [],
- "llm": "groq",
+ "llm": "ollama",
  "gates": [
   {
    "gate": "data",
    "command": ".\\.venv\\Scripts\\python.exe -m finguard.data.validate",
    "passed": true,
    "exit_code": 0,
-   "seconds": 55.4,
+   "seconds": 47.5,
    "tail": [
     "                             fraud prevalence   INFO                               20,663 frauds = 3.499%                                                                              imbalance 1:27.6",
     "           train/test column parity after fix   PASS                                            [isFraud]  ['isFraud']                                                                                 ",
@@ -30,7 +30,7 @@
    "command": ".\\.venv\\Scripts\\python.exe -m finguard.mlops contracts",
    "passed": true,
    "exit_code": 0,
-   "seconds": 69.8,
+   "seconds": 67.0,
    "tail": [
     "  PASS  raw_identity_train         144,233 rows",
     "  PASS  raw_transaction_test       506,691 rows",
@@ -51,7 +51,7 @@
    "command": ".\\.venv\\Scripts\\python.exe -m finguard.gate --report .\\reports\\tables\\phase5_gate_report.json",
    "passed": true,
    "exit_code": 0,
-   "seconds": 3.5,
+   "seconds": 3.0,
    "tail": [
     "       Leakage                       no forbidden or ID/time-like input    True                                                                                                     473 inputs; offending: none",
     "       Leakage                  statistics fitted on training rows only    True                                                                                        fit rows 417,559 = training rows 417,559",
@@ -72,14 +72,14 @@
    "command": ".\\.venv\\Scripts\\python.exe -m finguard.mlops drift --fail-on retrain",
    "passed": true,
    "exit_code": 0,
-   "seconds": 61.1,
+   "seconds": 58.9,
    "tail": [
     "drift monitoring (Evidently 0.7.23); reference = validation month",
     "  test    85,430 rows, days 152-181: 1/15 inputs drifted, score PSI 0.010, alert share 5.6% -> STABLE",
     "         drifted: R_emaildomain",
     "         no threshold crossed",
     "[mlflow] log_drift not logged: MlflowException: Detected out-of-date database schema (found version f4a9b2c7d1e6, but expected dc11669786a5). Take a backup of your database, then run 'mlflow db upgrade <database_uri>' to migrate your database to the latest schema. NOTE: schema migration may result in database downtime - please consult your database's documentation for more detail.",
-    "  later  506,691 rows, days 212-394: 0/15 inputs drifted -> STABLE",
+    "  later  506,691 rows, days 212-394: 0/15 inputs drifted, score PSI 0.005, alert share 5.3% -> STABLE",
     "         no threshold crossed",
     "[mlflow] log_drift not logged: MlflowException: Detected out-of-date database schema (found version f4a9b2c7d1e6, but expected dc11669786a5). Take a backup of your database, then run 'mlflow db upgrade <database_uri>' to migrate your database to the latest schema. NOTE: schema migration may result in database downtime - please consult your database's documentation for more detail.",
     "decision: STABLE  ->  reports\\monitoring/"
@@ -90,7 +90,7 @@
    "command": ".\\.venv\\Scripts\\python.exe -m finguard.agents prompts",
    "passed": true,
    "exit_code": 0,
-   "seconds": 1.2,
+   "seconds": 1.1,
    "tail": [
     "orchestrator@1.0.0         sha256 9dd5f030915aff7e...",
     "investigation@1.0.0        sha256 b547aac20c9dbfa1...",
@@ -103,7 +103,7 @@
    "command": ".\\.venv\\Scripts\\python.exe -m pytest -q",
    "passed": true,
    "exit_code": 0,
-   "seconds": 1476.9,
+   "seconds": 1190.2,
    "tail": [
     "tests/test_mlops.py::test_registered_scorer_matches_the_serving_computation",
     "  .\\.venv\\Lib\\site-packages\\mlflow\\utils\\file_utils.py:304: DeprecationWarning:",
@@ -116,73 +116,73 @@
     "  codecs.open() is deprecated. Use open() instead.",
     "",
     "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-    "218 passed, 9 warnings in 1468.03s (0:24:28)"
+    "220 passed, 8 warnings in 1182.38s (0:19:42)"
    ]
   },
   {
    "gate": "deployment",
-   "command": ".\\.venv\\Scripts\\python.exe -m finguard.api demo --base-url http://127.0.0.1:8765 --max-seconds 60.0 --out .\\reports\\tables\\phase5_demo_groq.json --llm groq",
+   "command": ".\\.venv\\Scripts\\python.exe -m finguard.api demo --base-url http://127.0.0.1:8765 --max-seconds 60.0 --out .\\reports\\tables\\phase5_demo_ollama.json --llm ollama",
    "passed": true,
    "exit_code": 0,
-   "seconds": 57.6,
+   "seconds": 68.2,
    "tail": [
     "waiting for the API: unreachable <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>",
     "  waiting for the API: starting",
     "  alert queue    HTTP 200  0.04 s",
-    "  case view      HTTP 200  1.20 s",
-    "  investigation  HTTP 200  5.85 s",
-    "  report         HTTP 200  0.05 s",
-    "  alert-to-report 7.14 s (limit 60 s), path fallback, policy passed: PASS",
-    "  written: .\\reports\\tables\\phase5_demo_groq.json"
+    "  case view      HTTP 200  0.72 s",
+    "  investigation  HTTP 200  54.18 s",
+    "  report         HTTP 200  0.04 s",
+    "  alert-to-report 54.98 s (limit 60 s), path fallback, policy passed: PASS",
+    "  written: .\\reports\\tables\\phase5_demo_ollama.json"
    ],
    "demo": {
-    "run_at": "2026-12-16 15:08:11",
+    "run_at": "2026-12-16 15:47:30",
     "base_url": "http://127.0.0.1:8765",
     "world": "real",
     "transaction_id": 3492819,
-    "case_id": "C20261216-150807-fc6893",
+    "case_id": "C20261216-154637-171e3d",
     "llm": {
-     "name": "groq",
-     "model": "openai/gpt-oss-120b",
+     "name": "ollama",
+     "model": "qwen2.5:3b-instruct-q4_K_M",
      "lean": true,
-     "passage_chars": 700,
-     "requested": "groq"
+     "passage_chars": 600,
+     "requested": "ollama"
     },
     "path": "fallback",
-    "fallback_reason": "LLM unavailable: orchestrator: HTTP 403 from https://api.groq.com/openai/v1/chat/completions: error code: 1010\n",
+    "fallback_reason": "LLM unavailable: orchestrator: cannot reach http://localhost:11434/api/chat: timed out",
     "outcome": "report",
     "policy": {
      "passed": true,
-     "claims": 9,
-     "cited": 9,
+     "claims": 11,
+     "cited": 11,
      "numbers": 8,
      "traceable": 8
     },
-    "investigation_seconds": 3.9,
+    "investigation_seconds": 52.66,
     "tool_calls": 8,
     "llm_calls": 1,
-    "alert_to_report_seconds": 7.14,
+    "alert_to_report_seconds": 54.98,
     "max_seconds": 60.0,
     "steps": [
      {
       "step": "alert queue",
       "status": 200,
-      "seconds": 0.042
+      "seconds": 0.038
      },
      {
       "step": "case view",
       "status": 200,
-      "seconds": 1.197
+      "seconds": 0.724
      },
      {
       "step": "investigation",
       "status": 200,
-      "seconds": 5.848
+      "seconds": 54.177
      },
      {
       "step": "report",
       "status": 200,
-      "seconds": 0.049
+      "seconds": 0.04
      }
     ],
     "versions": {
@@ -194,9 +194,9 @@
       "report@1.0.0"
      ],
      "model_version": "lgbm_numeric-v1 (champion)",
-     "index_version": "e625b14c7e7c862f",
-     "embedder": "intfloat/multilingual-e5-small",
-     "reranker": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+     "index_version": "9d8bd00bbca155fe",
+     "embedder": "lsa-tfidf-svd256",
+     "reranker": "lexical-v1",
      "retrieval_variant": "bm25",
      "indicator_map": "1.0.0"
     },
@@ -205,13 +205,13 @@
      "x-finguard-world": "real",
      "x-finguard-prompts": "orchestrator@1.0.0,investigation@1.0.0,report@1.0.0",
      "x-finguard-model": "lgbm_numeric-v1 (champion)",
-     "x-finguard-index": "e625b14c7e7c862f"
+     "x-finguard-index": "9d8bd00bbca155fe"
     },
-    "report_chars": 6968,
+    "report_chars": 8977,
     "passed": true
    },
    "server_log": ".\\data\\cases\\release-check\\serve.log"
   }
  ],
- "commit": "b46b3ed"
+ "commit": "f723122"
 }

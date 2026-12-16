@@ -1,0 +1,334 @@
+{
+ "run_at": "2026-12-16 15:23:23",
+ "window": "test",
+ "policy": {
+  "drift_share": 0.5,
+  "drift_share_retrain": 0.75,
+  "score_psi_review": 0.1,
+  "score_psi_retrain": 0.25,
+  "alert_share_planned": 0.05,
+  "alert_share_tolerance": 0.5,
+  "pr_auc_drop_review": 0.15
+ },
+ "reference": {
+  "name": "validation month",
+  "days": [
+   121,
+   151
+  ],
+  "rows": 87551
+ },
+ "current": {
+  "name": "test month (held out, labelled) with the injected shift",
+  "days": [
+   152,
+   181
+  ],
+  "rows": 85430,
+  "labelled": true
+ },
+ "score_source": {
+  "source": "saved Phase 2 predictions (validation and test months)"
+ },
+ "evidently": "0.7.23",
+ "columns": [
+  {
+   "column": "TransactionAmt",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.5898573060047194,
+   "drifted": true,
+   "type": "numerical",
+   "psi": 0.799101,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "dist1",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.4773006744995601,
+   "drifted": true,
+   "type": "numerical",
+   "psi": 3.771524,
+   "missing_ref": 0.535,
+   "missing_cur": 0.5541
+  },
+  {
+   "column": "C1",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.3229250975427897,
+   "drifted": true,
+   "type": "numerical",
+   "psi": 6.495256,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "C13",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.5628710646894303,
+   "drifted": true,
+   "type": "numerical",
+   "psi": 1.687906,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "C14",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.40518949463622966,
+   "drifted": true,
+   "type": "numerical",
+   "psi": 3.804008,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "rel_hour",
+   "method": "Wasserstein distance (normed)",
+   "threshold": 0.1,
+   "drift_score": 0.6562471692802245,
+   "drifted": true,
+   "type": "numerical",
+   "psi": 1.383616,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "ProductCD",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.3562447513748154,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 1.103995,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "card4",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.0037677178606891288,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.043749,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0087
+  },
+  {
+   "column": "card6",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.3485592967484168,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 1.033006,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0035
+  },
+  {
+   "column": "P_emaildomain",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.34880998333335805,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 0.972101,
+   "missing_ref": 0.1622,
+   "missing_cur": 0.1086
+  },
+  {
+   "column": "R_emaildomain",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.10923148055849159,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 0.025813,
+   "missing_ref": 0.8246,
+   "missing_cur": 0.788
+  },
+  {
+   "column": "DeviceType",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.4037367387305472,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 1.774974,
+   "missing_ref": 0.8298,
+   "missing_cur": 0.3141
+  },
+  {
+   "column": "has_identity",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.4316966635313419,
+   "drifted": true,
+   "type": "categorical",
+   "psi": 1.60654,
+   "missing_ref": 0.0,
+   "missing_cur": 0.0
+  },
+  {
+   "column": "M4",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.007921088140564556,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.000599,
+   "missing_ref": 0.4642,
+   "missing_cur": 0.4552
+  },
+  {
+   "column": "M6",
+   "method": "Jensen-Shannon distance",
+   "threshold": 0.1,
+   "drift_score": 0.001726918525521464,
+   "drifted": false,
+   "type": "categorical",
+   "psi": 0.006954,
+   "missing_ref": 0.2128,
+   "missing_cur": 0.2478
+  }
+ ],
+ "dataset": {
+  "drifted_columns": 12,
+  "drifted_share": 0.8,
+  "monitored_columns": 15,
+  "dataset_drift": true
+ },
+ "score": {
+  "evidently_psi": 0.0034186874467265604,
+  "psi": 0.009590426144734378,
+  "alert_share_reference": 0.05000513986133796,
+  "high_share_reference": 0.010005596737901338,
+  "alert_share_current": 0.05615123492918179,
+  "high_share_current": 0.009294158960552499,
+  "pr_auc_reference": 0.6591716386514546,
+  "pr_auc_current": 0.5804827091167077
+ },
+ "html": "reports/monitoring/injected/drift_test.html",
+ "decision": "retrain review",
+ "reasons": [
+  "80% of the monitored inputs drifted (>= 75%)"
+ ],
+ "injected_shift": {
+  "TransactionAmt": [
+   "multiply",
+   2.0
+  ],
+  "dist1": [
+   "add",
+   150.0
+  ],
+  "C1": [
+   "multiply",
+   3.0
+  ],
+  "C13": [
+   "multiply",
+   3.0
+  ],
+  "C14": [
+   "multiply",
+   3.0
+  ],
+  "rel_hour": [
+   "rotate_hours",
+   8
+  ],
+  "ProductCD": [
+   "set_share",
+   [
+    "C",
+    0.5
+   ]
+  ],
+  "card6": [
+   "set_share",
+   [
+    "credit",
+    0.6
+   ]
+  ],
+  "P_emaildomain": [
+   "set_share",
+   [
+    "anonymous.com",
+    0.4
+   ]
+  ],
+  "DeviceType": [
+   "set_share",
+   [
+    "mobile",
+    0.6
+   ]
+  ],
+  "has_identity": [
+   "set_share",
+   [
+    1,
+    0.7
+   ]
+  ]
+ },
+ "trend": [
+  {
+   "window": "test",
+   "start_day": 152,
+   "end_day": 158,
+   "rows": 20967,
+   "drifted_columns": 11,
+   "drifted_share": 0.7333,
+   "score_psi": 0.0013,
+   "alert_share": 0.0517,
+   "pr_auc": 0.6059,
+   "decision": "review"
+  },
+  {
+   "window": "test",
+   "start_day": 159,
+   "end_day": 165,
+   "rows": 20802,
+   "drifted_columns": 12,
+   "drifted_share": 0.8,
+   "score_psi": 0.0137,
+   "alert_share": 0.054,
+   "pr_auc": 0.5416,
+   "decision": "retrain review"
+  },
+  {
+   "window": "test",
+   "start_day": 166,
+   "end_day": 172,
+   "rows": 20389,
+   "drifted_columns": 12,
+   "drifted_share": 0.8,
+   "score_psi": 0.028,
+   "alert_share": 0.0557,
+   "pr_auc": 0.5549,
+   "decision": "retrain review"
+  },
+  {
+   "window": "test",
+   "start_day": 173,
+   "end_day": 181,
+   "rows": 23272,
+   "drifted_columns": 11,
+   "drifted_share": 0.7333,
+   "score_psi": 0.0109,
+   "alert_share": 0.0624,
+   "pr_auc": 0.6146,
+   "decision": "review"
+  }
+ ],
+ "seconds": 18.2
+}

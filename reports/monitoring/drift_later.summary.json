@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-16 14:42:14",
+ "run_at": "2026-12-16 15:26:09",
  "window": "later",
  "policy": {
   "drift_share": 0.5,
@@ -26,6 +26,15 @@
   ],
   "rows": 506691,
   "labelled": false
+ },
+ "score_source": {
+  "source": "batch run",
+  "run_id": "batch-20261215T212227-59f20097",
+  "file": "reports/inference/batch-20261215T212227-59f20097/predictions.csv.gz",
+  "model_id": "lgbm_numeric-v1",
+  "rows": 506691,
+  "created": "2026-12-15 21:52:34",
+  "matched_rows": 506691
  },
  "evidently": "0.7.23",
  "columns": [
@@ -99,7 +108,7 @@
    "column": "ProductCD",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.09436553199520552,
+   "drift_score": 0.09436553199520525,
    "drifted": false,
    "type": "categorical",
    "psi": 0.072219,
@@ -110,7 +119,7 @@
    "column": "card4",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.03192504348174612,
+   "drift_score": 0.0319250434817448,
    "drifted": false,
    "type": "categorical",
    "psi": 0.03647,
@@ -121,7 +130,7 @@
    "column": "card6",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.019413300368862334,
+   "drift_score": 0.01941330036886234,
    "drifted": false,
    "type": "categorical",
    "psi": 0.033467,
@@ -132,7 +141,7 @@
    "column": "P_emaildomain",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.0329541097993102,
+   "drift_score": 0.0329541097993101,
    "drifted": false,
    "type": "categorical",
    "psi": 0.010465,
@@ -143,7 +152,7 @@
    "column": "R_emaildomain",
    "method": "Jensen-Shannon distance",
    "threshold": 0.1,
-   "drift_score": 0.06610608233382888,
+   "drift_score": 0.06610608233382885,
    "drifted": false,
    "type": "categorical",
    "psi": 0.055957,
@@ -201,7 +210,14 @@
   "monitored_columns": 15,
   "dataset_drift": false
  },
- "score": {},
+ "score": {
+  "evidently_psi": 0.0015364283075265342,
+  "psi": 0.004504237008741378,
+  "alert_share_reference": 0.05000513986133796,
+  "high_share_reference": 0.010005596737901338,
+  "alert_share_current": 0.05265733948303799,
+  "high_share_current": 0.010152144008873258
+ },
  "html": "reports/monitoring/drift_later.html",
  "decision": "stable",
  "reasons": [
@@ -215,8 +231,8 @@
    "rows": 75731,
    "drifted_columns": 0,
    "drifted_share": 0.0,
-   "score_psi": null,
-   "alert_share": null,
+   "score_psi": 0.0088,
+   "alert_share": 0.0635,
    "pr_auc": null,
    "decision": "stable"
   },
@@ -227,8 +243,8 @@
    "rows": 73866,
    "drifted_columns": 0,
    "drifted_share": 0.0,
-   "score_psi": null,
-   "alert_share": null,
+   "score_psi": 0.0039,
+   "alert_share": 0.0569,
    "pr_auc": null,
    "decision": "stable"
   },
@@ -239,8 +255,8 @@
    "rows": 72642,
    "drifted_columns": 0,
    "drifted_share": 0.0,
-   "score_psi": null,
-   "alert_share": null,
+   "score_psi": 0.0055,
+   "alert_share": 0.0571,
    "pr_auc": null,
    "decision": "stable"
   },
@@ -251,8 +267,8 @@
    "rows": 77112,
    "drifted_columns": 0,
    "drifted_share": 0.0,
-   "score_psi": null,
-   "alert_share": null,
+   "score_psi": 0.0033,
+   "alert_share": 0.0486,
    "pr_auc": null,
    "decision": "stable"
   },
@@ -263,8 +279,8 @@
    "rows": 81515,
    "drifted_columns": 0,
    "drifted_share": 0.0,
-   "score_psi": null,
-   "alert_share": null,
+   "score_psi": 0.0059,
+   "alert_share": 0.051,
    "pr_auc": null,
    "decision": "stable"
   },
@@ -275,11 +291,11 @@
    "rows": 125825,
    "drifted_columns": 5,
    "drifted_share": 0.3333,
-   "score_psi": null,
-   "alert_share": null,
+   "score_psi": 0.0045,
+   "alert_share": 0.0447,
    "pr_auc": null,
    "decision": "stable"
   }
  ],
- "seconds": 30.7
+ "seconds": 30.5
 }

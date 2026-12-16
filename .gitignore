@@ -27,3 +27,5 @@ src/finguard/data/raw/
 data/inference/
 reports/inference/
 reports/challenger/**/scores.csv.gz
+
+reports/monitoring/**/*.html

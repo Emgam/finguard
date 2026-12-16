@@ -7,8 +7,15 @@ thresholds were fitted there, so it is what "normal" means for the deployed scor
 | Window  | Current data                                   | Labels | Score |
 | test    | the held-out test month (days 152-181), and    | yes    | yes   |
 |         | each of its weeks (trend)                      |        |       |
-| later   | Kaggle's unlabelled later file (days 212-394), | no     | no    |
+| later   | Kaggle's unlabelled later file (days 212-394), | no     | yes*  |
 |         | and each 30-day slice of it (trend)            |        |       |
+
+* The later file's score is the champion's own, read from a run that already scored it: a champion
+  batch run (``python -m finguard.batch score``, reports/inference/<run>/predictions.csv.gz, model
+  SHA-256 equal to the registry champion's) or, failing that, a shadow replay
+  (reports/challenger/<name>/shadow-*/scores.csv.gz, champion column). Nothing is re-scored here; the
+  source is written into the summary (``score_source``). Without either, the later window is
+  monitored on its inputs only, as before.
 
 Per window: Evidently's DataDriftPreset on readable inputs (amount, product, card network and
 type, e-mail domains, device type, identity presence, distance, three counters, relative hour;
@@ -28,9 +35,16 @@ Nothing is retrained automatically: the decision is a signal for a person (as fo
 
 Outputs (reports/monitoring/): drift_<window>.html (Evidently report), drift_<window>.summary.json,
 drift_trend.csv; reports/metrics/drift.json (flat, for ``dvc metrics``); one MLflow run per window.
+Running one window keeps the other window's entries in drift.json and drift_trend.csv.
+
+Injected drift (``--inject``): the same analysis on a copy of the window with a fixed, documented shift
+of the inputs (``INJECTED_SHIFT``), written to reports/monitoring/injected/ only; the monitoring files
+above, drift.json and MLflow are not touched. It shows that the decision rule raises an alert on real
+data volumes; it is not a measurement of the traffic.
 
     python -m finguard.mlops drift                       # both windows
     python -m finguard.mlops drift --window test --fail-on retrain   # exit 1 on a retrain signal
+    python -m finguard.mlops drift --window test --inject            # injected shift -> reports/monitoring/injected/
 Without Evidently installed the PSI part still runs (no HTML report).
 """
 from __future__ import annotations
@@ -48,6 +62,7 @@ from finguard.mlops import optional, params, version
 
 OUT_DIR = config.REPORTS_DIR / "monitoring"
 METRICS = config.REPORTS_DIR / "metrics" / "drift.json"
+INJECTED_DIR = OUT_DIR / "injected"
 ART = Path(config.ROOT / "artifacts" / "phase2")
 NUMERICAL = ["TransactionAmt", "dist1", "C1", "C13", "C14", "rel_hour"]
 CATEGORICAL = ["ProductCD", "card4", "card6", "P_emaildomain", "R_emaildomain", "DeviceType", "has_identity", "M4", "M6"]
@@ -81,6 +96,41 @@ def column_psi(ref: pd.DataFrame, cur: pd.DataFrame, col: str) -> float:
     return psi_numeric(ref[col].astype("float64"), cur[col].astype("float64"))
 
 
+def champion_later_scores() -> tuple[pd.DataFrame | None, dict]:
+    """The champion's calibrated probability and band for the later file, from a run that already scored
+    it: the newest champion batch run whose model SHA-256 is the registry champion's, else the newest shadow
+    replay whose champion is the registry champion. (None, reason) when there is neither."""
+    from finguard import registry
+    reg = registry.load()
+    champ_id = reg["aliases"].get("champion")
+    entry = next((m for m in reg["models"] if m["model_id"] == champ_id), {})
+    found = []
+    for meta_path in sorted((config.REPORTS_DIR / "inference").glob("*/metadata.json")):
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        pred = meta_path.parent / "predictions.csv.gz"
+        if meta.get("model_role") == "champion" and meta.get("model_sha256") == entry.get("model_sha256") and pred.exists():
+            found.append((meta.get("created", ""), "batch run", pred, meta.get("run_id"), "probability", "band"))
+    for summ in sorted((config.REPORTS_DIR / "challenger").glob("*/shadow-*/summary.json")):
+        try:
+            meta = json.loads(summ.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        scores = summ.parent / "scores.csv.gz"
+        version = str(meta.get("champion", {}).get("model_version", ""))
+        if champ_id and version.split(" ")[0] == champ_id and scores.exists():
+            found.append((meta.get("created", ""), "shadow replay", scores, meta.get("run_id"), "champion_probability", "champion_band"))
+    if not found:
+        return None, {"source": None, "reason": f"no batch run or shadow replay of champion {champ_id} on the later file"}
+    batch_runs = [f for f in found if f[1] == "batch run"]
+    created, kind, path, run_id, pcol, bcol = max(batch_runs or found, key=lambda f: f[0])
+    df = pd.read_csv(path, usecols=[config.KEY, pcol, bcol]).rename(columns={pcol: SCORE, bcol: "band"})
+    rel = path.relative_to(config.ROOT).as_posix() if path.is_relative_to(config.ROOT) else str(path)
+    return df, {"source": kind, "run_id": run_id, "file": rel, "model_id": champ_id, "rows": int(len(df)), "created": created}
+
+
 def load_frames(score: bool = True) -> dict[str, pd.DataFrame]:
     """Reference (validation month), the test month and the later file, with the score where it exists."""
     from finguard.data.ingest import load_table
@@ -90,12 +140,51 @@ def load_frames(score: bool = True) -> dict[str, pd.DataFrame]:
     (v0, v1), (t0, t1) = config.SPLIT_DAYS["valid"], config.SPLIT_DAYS["test"]
     ref = train[train["day"].between(v0, v1)].copy()
     cur = train[train["day"].between(t0, t1)].copy()
+    sources = {}
     if score:
         scored = model_scores()
         if scored is not None:
             ref = ref.merge(scored, on=config.KEY, how="left")
             cur = cur.merge(scored, on=config.KEY, how="left")
-    return {"reference": ref.reset_index(drop=True), "test": cur.reset_index(drop=True), "later": later.reset_index(drop=True)}
+            sources["test"] = {"source": "saved Phase 2 predictions (validation and test months)"}
+            later_scores, info = champion_later_scores()
+            if later_scores is not None:
+                later = later.merge(later_scores, on=config.KEY, how="left")
+                info["matched_rows"] = int(later[SCORE].notna().sum())
+            sources["later"] = info
+    return {"reference": ref.reset_index(drop=True), "test": cur.reset_index(drop=True), "later": later.reset_index(drop=True),
+            "_sources": sources}
+
+
+# The documented shift for ``--inject``: what a broken upstream feed or a new merchant mix could look like.
+INJECTED_SHIFT = {
+    "TransactionAmt": ("multiply", 2.0), "dist1": ("add", 150.0), "C1": ("multiply", 3.0), "C13": ("multiply", 3.0),
+    "C14": ("multiply", 3.0), "rel_hour": ("rotate_hours", 8), "ProductCD": ("set_share", ("C", 0.5)),
+    "card6": ("set_share", ("credit", 0.6)), "P_emaildomain": ("set_share", ("anonymous.com", 0.4)),
+    "DeviceType": ("set_share", ("mobile", 0.6)), "has_identity": ("set_share", (1, 0.7)),
+}
+
+
+def inject(frame: pd.DataFrame, shift: dict = INJECTED_SHIFT, seed: int = 0) -> pd.DataFrame:
+    """A copy of ``frame`` with the shift applied to its inputs (the score columns are left as they are)."""
+    rng = np.random.RandomState(seed)
+    out = frame.copy()
+    for col, (how, arg) in shift.items():
+        if col not in out:
+            continue
+        if how == "multiply":
+            out[col] = out[col] * arg
+        elif how == "add":
+            out[col] = out[col] + arg
+        elif how == "rotate_hours":
+            out[col] = (out[col] + arg) % 24
+        elif how == "set_share":
+            value, share = arg
+            pick = rng.rand(len(out)) < share
+            if out[col].dtype.name == "category" and value not in out[col].cat.categories:
+                out[col] = out[col].cat.add_categories([value])
+            out.loc[pick, col] = value
+    return out
 
 
 def model_scores() -> pd.DataFrame | None:
@@ -247,9 +336,14 @@ def slices(df: pd.DataFrame, start: int, end: int, width: int) -> list[tuple[int
 
 
 def run(windows: tuple[str, ...] = ("test", "later"), html: bool = True, log=print, frames: dict | None = None,
-        out_dir: Path = OUT_DIR, metrics_path: Path = METRICS) -> dict:
+        out_dir: Path = OUT_DIR, metrics_path: Path = METRICS, injected: bool = False) -> dict:
+    """``injected``: analyse shifted copies of the windows (``inject``) into reports/monitoring/injected/ only."""
     pol = policy()
     frames = frames or load_frames()
+    if injected:
+        frames = {k: (inject(v) if k in windows else v) for k, v in frames.items()}
+        out_dir = out_dir if out_dir != OUT_DIR else INJECTED_DIR
+        metrics_path = metrics_path if metrics_path != METRICS else INJECTED_DIR / "drift.json"
     ref = frames["reference"]
     (v0, v1) = config.SPLIT_DAYS["valid"]
     summaries, trend = {}, []
@@ -261,8 +355,11 @@ def run(windows: tuple[str, ...] = ("test", "later"), html: bool = True, log=pri
         lo, hi = int(cur["day"].min()), int(cur["day"].max())
         summary = {"run_at": time.strftime("%Y-%m-%d %H:%M:%S"), "window": w, "policy": pol,
                    "reference": {"name": "validation month", "days": [v0, v1], "rows": int(len(ref))},
-                   "current": {"name": names.get(w, w), "days": [lo, hi], "rows": int(len(cur)),
-                               "labelled": config.TARGET in cur}} | res
+                   "current": {"name": names.get(w, w) + (" with the injected shift" if injected else ""),
+                               "days": [lo, hi], "rows": int(len(cur)), "labelled": config.TARGET in cur},
+                   "score_source": frames.get("_sources", {}).get(w)} | res
+        if injected:
+            summary["injected_shift"] = {k: [how, arg] for k, (how, arg) in INJECTED_SHIFT.items()}
         width = 7 if w == "test" else 30
         for a, b, part in slices(cur, lo, hi, width):
             r = analyse(ref, part, pol, None)
@@ -279,10 +376,16 @@ def run(windows: tuple[str, ...] = ("test", "later"), html: bool = True, log=pri
         path.write_text(json.dumps(summary, indent=1, default=float), encoding="utf-8")
         summaries[w] = summary
         log(line(summary))
-        from finguard.mlops import tracking
-        tracking.log_drift(summary, [path] + ([out_dir / f"drift_{w}.html"] if html else []))
+        if not injected:
+            from finguard.mlops import tracking
+            tracking.log_drift(summary, [path] + ([out_dir / f"drift_{w}.html"] if html else []))
     if trend:
-        pd.DataFrame(trend).to_csv(out_dir / "drift_trend.csv", index=False)
+        trend_path = out_dir / "drift_trend.csv"
+        new = pd.DataFrame(trend)
+        if trend_path.exists():                       # keep the rows of the windows not run this time
+            old = pd.read_csv(trend_path)
+            new = pd.concat([old[~old["window"].isin(windows)], new], ignore_index=True)
+        new.to_csv(trend_path, index=False)
     write_metrics(summaries, metrics_path)
     worst = max((s["decision"] for s in summaries.values()), key=LEVEL.get, default="stable")
     return {"decision": worst, "windows": summaries}
@@ -293,8 +396,14 @@ def write_metrics(summaries: dict, path: Path = METRICS) -> None:
     for w, s in summaries.items():
         flat[w] = {"drifted_share": round(s["dataset"]["drifted_share"], 4), "drifted_columns": s["dataset"]["drifted_columns"],
                    "decision_level": LEVEL[s["decision"]]} | {k: round(v, 4) for k, v in s["score"].items() if isinstance(v, float)}
+    if path.exists():                                 # keep the entries of the windows not run this time
+        try:
+            flat = {k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if k not in flat} | flat
+        except ValueError:
+            pass
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(flat, indent=1), encoding="utf-8")
+    path.write_text(json.dumps(dict(sorted(flat.items(), key=lambda kv: ["test", "later"].index(kv[0])
+                                            if kv[0] in ("test", "later") else 9)), indent=1), encoding="utf-8")
 
 
 def line(s: dict) -> str:

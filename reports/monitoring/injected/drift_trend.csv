@@ -1,0 +1,5 @@
+window,start_day,end_day,rows,drifted_columns,drifted_share,score_psi,alert_share,pr_auc,decision
+test,152,158,20967,11,0.7333,0.0013,0.0517,0.6059,review
+test,159,165,20802,12,0.8,0.0137,0.054,0.5416,retrain review
+test,166,172,20389,12,0.8,0.028,0.0557,0.5549,retrain review
+test,173,181,23272,11,0.7333,0.0109,0.0624,0.6146,review
