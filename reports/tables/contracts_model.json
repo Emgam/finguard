@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-16 15:25:28",
+ "run_at": "2026-12-16 14:41:30",
  "pandera": "0.35.0",
  "stage": "model",
  "passed": true,
@@ -25,7 +25,7 @@
    "errors": 0,
    "failures": [],
    "warnings": [],
-   "seconds": 0.0
+   "seconds": 0.1
   },
   {
    "contract": "scores_test",
