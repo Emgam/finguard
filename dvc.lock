@@ -66,8 +66,8 @@ stages:
     outs:
     - path: reports/tables/validation_results.csv
       hash: md5
-      md5: fa4833ee2ebf87de10f56fe612b9da50
-      size: 2367
+      md5: 75587bda00f53386f32adfea2fb9a31c
+      size: 2336
   lgbm:
     cmd: python -m finguard.phase2 --stage lgbm
     deps:
@@ -710,8 +710,11 @@ stages:
       size: 8502
   knowledge_base:
     cmd:
-    - python -m finguard.rag build
-    - python -m finguard.rag evaluate --note "dvc repro"
+    - python -m finguard.rag build --chunker v1 --embedder lsa --index-dir 
+      data/corpus/index
+    - python -m finguard.rag evaluate --questions v1 --index-dir 
+      data/corpus/index --reranker lexical --legacy-tables reports/tables --note
+      "dvc repro"
     deps:
     - path: corpus/docs
       hash: md5
@@ -737,9 +740,9 @@ stages:
       nfiles: 8
     - path: src/finguard/rag
       hash: md5
-      md5: 879db98ea7f308a40dbd15a4d5cb45f3.dir
-      size: 221150
-      nfiles: 21
+      md5: b5e6d15365892f99907aee3b437dece1.dir
+      size: 386376
+      nfiles: 25
     outs:
     - path: data/corpus/index
       hash: md5
@@ -893,7 +896,7 @@ stages:
     outs:
     - path: reports/tables/contracts_data.json
       hash: md5
-      md5: c0aaf4df925bd9f8954f1929d8d159d9
+      md5: bd82c02b58de260c4e474c53db3f54e7
       size: 1903
   features:
     cmd: python -m finguard.phase2 --stage features
@@ -982,7 +985,7 @@ stages:
     outs:
     - path: reports/tables/contracts_model.json
       hash: md5
-      md5: 45e36e1d7bac1b94496142aff9995cc9
+      md5: af47eb921f79410fa7d1fdf32a6220b6
       size: 750
   monitoring:
     cmd: python -m finguard.mlops drift
