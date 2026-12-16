@@ -16,11 +16,16 @@ reproducible pipeline with data and model versioning (DVC) and drift monitoring 
 - **Model.** Champion `lgbm_numeric-v1`, test PR-AUC 0.580 [0.552, 0.609]. Challenger
   `lgbm_label_history_30d-v1` is registered and passes gates G1-G10, but is deliberately not promoted: manual
   check M1 (the 30-day label delay holds in operations) waits on written confirmation from operations.
-- **Agents.** Evaluated with the scripted test model only. No real-LLM evaluation exists.
-- **Knowledge base.** The `policy_search` tool serves the Phase 3 index (`data/corpus/index`). The
-  section-label fix (`index_v2`) is built and evaluated, not served.
-- **Not done.** E5 and cross-encoder evaluation, service metrics and monitoring panel, analyst-decision
-  readback, final clean-clone validation.
+- **Agents.** Scripted evaluation on the served index: all exit criteria met
+  (`reports/agents/index-9d8bd00bbca155fe/`). With a free local LLM (Ollama qwen2.5:3b) the fixed fallback
+  wrote 16 of 20 reports, so the LLM's own citation rate is not shown (`phase4_agent_summary_ollama.json`).
+  No hosted-LLM evaluation.
+- **Knowledge base.** The `policy_search` tool serves `index_v2` (section-aware chunker) since 16 December
+  2026 (`corpus/serving_index.json`); the Phase 3 index stays frozen.
+- **Monitoring.** Later-file score drift: PSI 0.005, alert share 5.3%, stable. An injected shift is detected
+  (12 of 15 inputs, retrain review).
+- **Not done.** E5 and cross-encoder evaluation, answer faithfulness, service metrics and monitoring panel,
+  analyst-decision readback, final clean-clone validation.
 
 Step-by-step status against the audit plan: `reports/project_status.md`. Model card:
 `reports/model_cards/lgbm_numeric-v1.md`.
@@ -111,9 +116,10 @@ and says so.
 
 Exit criteria (Project Report v3.0): alert-to-report demo under 60 s (`python -m finguard.api demo`,
 written to `reports/tables/phase5_demo_<llm>.json`) and CI green on a pull request. The release check of
-16 December 2026 recorded both `reports/tables/phase5_demo_<llm>.json` and
-`reports/tables/phase5_release_check.json`. The demo times one investigation; its file names the LLM and
-whether the LLM or the fallback path wrote the report. It is a timing, not a measure of report quality. CI cannot run the
+16 December 2026 passed all 7 gates (`reports/tables/phase5_release_check.json`). The demo times one
+investigation: 55.0 s with Ollama and 7.1 s with Groq (`phase5_demo_ollama.json`, `phase5_demo_groq.json`),
+both written by the fallback path (the local 3B model ran past the API's 40 s budget; Groq refused the
+request), so the 60 s target is met on the fallback path. It is a timing, not a measure of report quality. CI cannot run the
 gates that need the Kaggle data, the model files or the downloaded documents (they are not in Git);
 it runs lint, the synthetic tests and the container on the synthetic world, and
 `tools/release_check.py` runs the rest locally (`reports/tables/phase5_release_check.json`).
@@ -173,8 +179,11 @@ fallback, report), not an LLM. **No real-LLM evaluation has been run:** there is
 by Groq or Ollama. The command for it is `python -m finguard.agents evaluate --llm groq --cases c01-c10`
 (then `--resume`, for the free tier's daily quota). The scripted run used knowledge-base index
 `e625b14c7e7c862f` (Phase 3 chunks with the E5 embedder and the cross-encoder, unpinned), which is not
-the index served now (see Phase E results). Example reports, also written by the scripted model:
-`reports/cases_examples/`. Knowledge-base questions are scored against what the deployed retriever
+the index served now; the same evaluation on the served `index_v2` is in
+`reports/agents/index-9d8bd00bbca155fe/` (all criteria met). A run with a free local model (Ollama
+qwen2.5:3b, `reports/tables/phase4_agent_summary_ollama.json`) ended on the fixed fallback for 16 of 20
+cases: final reports meet the policy, but the model's own drafts do not show the 90% citation criterion.
+Example reports, also written by the scripted model: `reports/cases_examples/`. Knowledge-base questions are scored against what the deployed retriever
 returned (`outcome_follows_evidence`); where the retriever disagrees with a case label, the case is
 listed under `retrieval_disagrees_with_label`: a knowledge-base (Phase 3) result that depends on the
 embedder, re-ranker and threshold, not an agent error. Quick test run without the two slow tests on
@@ -214,11 +223,10 @@ an LLM: both are run on a machine that has them (commands in "Knowledge base" be
 package versions are pinned in `corpus/retrieval_pins.json`. Every run is a new directory in
 `reports/retrieval/` listed in `runs.json`. Full report: `reports/knowledge_base_phase_e.md`.
 
-**Served index.** The `policy_search` tool (agents and API) still serves the Phase 3 index in
-`data/corpus/index` (chunker v1; version `4e38771857537a9d` in the Phase 3 tables). Its section labels
-are the ones measured at 0.552 above, so agent reports can cite a passage under the wrong section.
-`index_v2` is not served. `python -m finguard.rag serve --index-dir data/corpus/index_v2` would switch
-it; the agent evaluation would then have to be run again on that index.
+**Served index.** Since 16 December 2026 the `policy_search` tool (agents and API) serves `index_v2`
+(`python -m finguard.rag serve --index-dir data/corpus/index_v2`, recorded in `corpus/serving_index.json`).
+The scripted agent evaluation was run again on it: 20 cases, outcome accuracy 1.00, every exit criterion
+met (`reports/agents/index-9d8bd00bbca155fe/`). The Phase 3 index in `data/corpus/index` stays frozen.
 
 ## Phase 2 results (test month, days 152-181, scored once)
 

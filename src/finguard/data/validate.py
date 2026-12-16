@@ -128,7 +128,8 @@ def main() -> int:
     train, test = add_time_index(train, origin), add_time_index(test, origin)
     res = run_all(raw, train, test)
     config.TABLE_DIR.mkdir(parents=True, exist_ok=True)
-    res.to_csv(config.TABLE_DIR / "validation_results.csv", index=False)
+    # "\n" on every system: the baseline checks this file's exact bytes (Windows would write CRLF)
+    res.to_csv(config.TABLE_DIR / "validation_results.csv", index=False, lineterminator="\n")
     print(res.to_string(index=False))
     return 1 if (res.status == "FAIL").any() else 0
 
